@@ -13,15 +13,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y libegl1 libgles2 libportaudio2
       - run: pip install -r backend/requirements-test.txt
-      - run: python scripts/models.py && python scripts/embeddings.py && python -m alembic upgrade head && python -m pytest -q
+      - run: python scripts/models.py && python scripts/embeddings.py && python -m scripts.check_models && python -m alembic upgrade head && python -m pytest -q
         working-directory: backend
       - run: npm ci && npm run lint && npx tsc --noEmit && npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium && npx playwright test
         working-directory: frontend
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 backend/scripts/models.py models && python3 backend/scripts/embeddings.py models
       - run: docker compose config --quiet && docker compose up --build --wait --wait-timeout 300
       - run: docker compose exec -T -e EMBEDDING_PROVIDER=minilm backend python -m scripts.integration
+      - run: docker compose exec -T backend python -m scripts.check_models
       - if: failure()
         run: docker compose logs --tail=60
       - run: curl -fsS http://127.0.0.1:8000/ready

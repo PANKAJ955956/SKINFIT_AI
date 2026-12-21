@@ -24,7 +24,9 @@ def load(kind):
     import mediapipe as mp
 
     vision = mp.tasks.vision
-    base = mp.tasks.BaseOptions(model_asset_path=str(path))
+    base = mp.tasks.BaseOptions(
+        model_asset_path=str(path.resolve()), delegate=mp.tasks.BaseOptions.Delegate.CPU
+    )
     if kind == "face":
         model = vision.FaceLandmarker.create_from_options(
             vision.FaceLandmarkerOptions(base_options=base, num_faces=2)
