@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from pydantic import BaseModel, Field
 
 
@@ -15,8 +15,7 @@ class MealPlanResponse(BaseModel):
     fats_g: float
     dietary_tags: List[str] = Field(default_factory=list)
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class WellnessPlanResponse(BaseModel):
@@ -35,8 +34,7 @@ class WellnessPlanResponse(BaseModel):
     created_at: datetime
     meals: List[MealPlanResponse] = Field(default_factory=list)
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class ExerciseResponse(BaseModel):
@@ -51,8 +49,7 @@ class ExerciseResponse(BaseModel):
     instructions: List[str] = Field(default_factory=list)
     posture_benefit: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class FoodItemResponse(BaseModel):

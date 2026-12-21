@@ -16,12 +16,14 @@ class TokenPayload(BaseModel):
 
 class LoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=72)
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=6)
+    password: str = Field(..., min_length=6, max_length=72)
     full_name: Optional[str] = None
-    terms_consent: bool = Field(True, description="Must consent to terms of service")
-    biometric_consent: bool = Field(True, description="Consent for client-side/server-side image processing")
+    terms_consent: bool = Field(False, description="Must consent to terms of service")
+    biometric_consent: bool = Field(
+        False, description="Consent for client-side/server-side image processing"
+    )

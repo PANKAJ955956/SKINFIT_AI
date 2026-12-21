@@ -58,3 +58,9 @@ chroma_data/
 Thumbs.db
 .idea/
 .vscode/
+
+*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
+*.task
+.ruff_cache/

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict
 from pydantic import BaseModel, Field
 
 
@@ -29,7 +29,7 @@ class PoseKeypoint(BaseModel):
 
 class PoseAnalysisResponse(BaseModel):
     is_valid_pose: bool
-    posture_score: float
+    posture_score: Optional[float] = None
     neck_inclination_deg: Optional[float] = None
     shoulder_tilt_deg: Optional[float] = None
     torso_inclination_deg: Optional[float] = None
@@ -54,7 +54,7 @@ class BodyAssessmentResponse(BaseModel):
     weight_kg: float
     bmi_value: float
     bmi_category: str
-    posture_score: float
+    posture_score: Optional[float] = None
     neck_inclination_deg: Optional[float] = None
     shoulder_tilt_deg: Optional[float] = None
     torso_inclination_deg: Optional[float] = None
@@ -62,5 +62,4 @@ class BodyAssessmentResponse(BaseModel):
     limitations: List[str] = Field(default_factory=list)
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}

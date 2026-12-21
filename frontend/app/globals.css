@@ -39,7 +39,9 @@
 body {
   color: hsl(var(--foreground));
   background: hsl(var(--background));
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
   overflow-x: hidden;
 }
 
@@ -70,4 +72,241 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.8);
+}
+
+body {
+  background: #fff9f6;
+  color: #272127;
+  font:
+    16px/1.6 "Segoe UI",
+    sans-serif;
+}
+header {
+  position: relative;
+  background: white;
+  border-bottom: 1px solid #eedfe5;
+  z-index: 10;
+}
+nav,
+.wide,
+.logo,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+nav,
+main,
+footer {
+  width: min(1200px, 92%);
+  margin: auto;
+}
+nav {
+  height: 80px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.logo {
+  font: bold 28px Georgia;
+  gap: 5px;
+  color: #55283f;
+  margin-right: auto;
+}
+.logo svg,
+em,
+.desk a:not(.pill),
+[aria-current] {
+  color: #c30060;
+}
+.logo small,
+.kicker {
+  font:
+    700 12px "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a22156;
+}
+.drawer {
+  position: absolute;
+  right: 4%;
+  top: 74px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  background: white;
+  padding: 24px;
+  box-shadow: 0 15px 40px #55283f25;
+  border-radius: 20px;
+}
+main {
+  min-height: 74vh;
+  padding: 32px 0;
+}
+footer {
+  padding: 32px 0;
+  color: #735865;
+  border-top: 1px solid #eadbe2;
+  font-size: 14px;
+}
+.hero,
+.split,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.hero {
+  background: linear-gradient(115deg, #fce8f0, #ffede7);
+  border-radius: 34px;
+  align-items: center;
+  overflow: hidden;
+}
+.intro {
+  padding: clamp(26px, 5vw, 74px);
+  padding-right: 10px;
+}
+.hero h1,
+.desk h1 {
+  font: normal clamp(44px, 5.7vw, 84px)/1.02 Georgia;
+  color: #55283f;
+  letter-spacing: -0.05em;
+  margin: 24px 0;
+}
+.desk h1 {
+  font-size: clamp(38px, 5vw, 60px);
+}
+.intro p {
+  max-width: 380px;
+  margin-bottom: 32px;
+  font-size: 18px;
+  color: #654b58;
+}
+.row {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.pill,
+.desk button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 99px;
+  background: #c90062;
+  color: white;
+  padding: 12px 22px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: 0.2s;
+}
+.pill:hover,
+.desk button:hover {
+  background: #55283f;
+  transform: translateY(-2px);
+}
+.desk button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 24px 0;
+}
+.tile,
+.panel {
+  border: 1px solid #efdee4;
+  background: white;
+  padding: clamp(20px, 2.5vw, 36px);
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tile:nth-child(3n + 2) {
+  background: #e6f1e9;
+  color: #345942;
+}
+.tile:nth-child(3n) {
+  background: #55283f;
+  color: white;
+}
+.tile h2,
+.desk h2 {
+  font: normal 29px/1.15 Georgia;
+  margin: 15px 0;
+}
+.tile svg {
+  margin-bottom: 30px;
+}
+.desk {
+  max-width: 980px;
+  margin: auto;
+}
+.desk .panel {
+  margin: 15px 0;
+}
+.desk input:not([type="checkbox"]),
+.desk select,
+.desk textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid #cfbcc6;
+  border-radius: 12px;
+  padding: 12px;
+  background: white;
+  margin: 6px 0 16px;
+  color: #272127;
+}
+.desk label {
+  display: block;
+  margin: 12px 0;
+}
+.desk input[type="checkbox"] {
+  margin-right: 10px;
+  accent-color: #c90062;
+}
+.desk p {
+  margin: 12px 0;
+}
+.desk a:not(.pill) {
+  text-decoration: underline;
+}
+.desk img {
+  border-radius: 16px;
+}
+[role="alert"] {
+  background: #ffe2e5;
+  padding: 14px;
+  border-radius: 12px;
+}
+@media (max-width: 1050px) {
+  .wide {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .cards,
+  .hero,
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    padding: 32px 24px 0;
+  }
+  .hero svg.art {
+    max-height: 340px;
+  }
+  nav {
+    height: 68px;
+    gap: 12px;
+  }
+  .logo {
+    font-size: 23px;
+  }
+  .pill {
+    padding: 10px 16px;
+  }
+  main {
+    padding-top: 16px;
+  }
 }

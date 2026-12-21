@@ -22,8 +22,7 @@ class ProductResponse(BaseModel):
     image_url: str
     is_demo: bool
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class RecommendationResponse(BaseModel):
@@ -38,8 +37,7 @@ class RecommendationResponse(BaseModel):
     created_at: datetime
     product: Optional[ProductResponse] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class RecommendationFeedbackRequest(BaseModel):

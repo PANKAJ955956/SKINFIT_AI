@@ -1,115 +1,110 @@
-import glob
-import os
-import uuid
-from typing import List, Dict, Any, Tuple
-from app.rag.vector_store import get_vector_store
+from app.rag.vector_store import search
+import json, re
+from pathlib import Path
+from app.rag.embeddings import embedding
 from app.core.config import settings
 
-KNOWLEDGE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../data/knowledge"))
 
+class Retriever:
+    @property
+    def pg(self):
+        return settings.DATABASE_URL.startswith("postgresql+psycopg")
 
-def split_text_into_chunks(text: str, chunk_size: int = 600, chunk_overlap: int = 100) -> List[str]:
-    """Splits markdown text on section boundaries and paragraphs with overlap."""
-    paragraphs = text.split("\n\n")
-    chunks = []
-    current_chunk = ""
+    def connect(self):
+        import psycopg
 
-    for p in paragraphs:
-        p_clean = p.strip()
-        if not p_clean:
-            continue
-        if len(current_chunk) + len(p_clean) < chunk_size:
-            current_chunk = f"{current_chunk}\n\n{p_clean}".strip()
-        else:
-            if current_chunk:
-                chunks.append(current_chunk)
-            current_chunk = p_clean
+        return psycopg.connect(
+            settings.DATABASE_URL.replace("+psycopg", ""), connect_timeout=5
+        )
 
-    if current_chunk:
-        chunks.append(current_chunk)
+    def ingest_documents(self):
+        docs = json.loads(
+            (Path(__file__).resolve().parents[3] / "data/reviewed.json").read_text(
+                encoding="utf8"
+            )
+        )
+        for doc in docs:
+            if (
+                not doc["source"].startswith("https://www.aad.org/public/")
+                or not doc["review_date"]
+                or not doc["evidence"]
+            ):
+                raise ValueError("Review source metadata before indexing")
+        if self.pg:
+            with self.connect() as db:
+                db.execute("SELECT pg_advisory_xact_lock(58102)")
+                db.execute(
+                    "DELETE FROM knowledge_chunks WHERE NOT (id=ANY(%s))",
+                    ([d["id"] for d in docs],),
+                )
+                for d in docs:
+                    text = d["keywords"] + " " + d["body"]
+                    model = settings.EMBEDDING_PROVIDER + ":" + settings.EMBEDDING_MODEL
+                    old = db.execute(
+                        "SELECT meta,model FROM knowledge_chunks WHERE id=%s",
+                        (d["id"],),
+                    ).fetchone()
+                    if old == (d, model):
+                        continue
+                    db.execute(
+                        """INSERT INTO knowledge_chunks VALUES (%s,%s,%s,%s::vector,%s)
+                    ON CONFLICT(id) DO UPDATE SET body=excluded.body,meta=excluded.meta,embedding=excluded.embedding,model=excluded.model""",
+                        (d["id"], text, json.dumps(d), embedding(text), model),
+                    )
+        self.docs = docs
+        return dict(
+            status="success",
+            documents_ingested=len(docs),
+            chunks_created=len(docs),
+            vector_store="postgres" if self.pg else "lexical",
+        )
 
-    # Handle rare cases of huge paragraphs
-    refined_chunks = []
-    for c in chunks:
-        if len(c) > chunk_size * 1.5:
-            start = 0
-            while start < len(c):
-                end = min(start + chunk_size, len(c))
-                refined_chunks.append(c[start:end])
-                start += chunk_size - chunk_overlap
-        else:
-            refined_chunks.append(c)
-
-    return refined_chunks
-
-
-class KnowledgeRetriever:
-    """Manages document indexing and grounded knowledge retrieval for RAG."""
-
-    def __init__(self):
-        self.vector_store = get_vector_store()
-        self.is_indexed = False
-
-    def ingest_documents(self, knowledge_dir: str = KNOWLEDGE_DIR) -> Dict[str, Any]:
-        """Ingests all markdown files from the approved knowledge directory."""
-        if not os.path.exists(knowledge_dir):
-            return {"documents_ingested": 0, "chunks_created": 0, "status": "directory_not_found"}
-
-        md_files = glob.glob(os.path.join(knowledge_dir, "*.md"))
-        all_texts = []
-        all_metas = []
-        all_ids = []
-
-        total_chunks = 0
-        for file_path in md_files:
-            file_name = os.path.basename(file_path)
-            with open(file_path, "r", encoding="utf-8") as f:
-                content = f.read()
-
-            chunks = split_text_into_chunks(content)
-            for idx, chunk in enumerate(chunks):
-                doc_id = f"{file_name}_chunk_{idx}_{uuid.uuid4().hex[:6]}"
-                all_ids.append(doc_id)
-                all_texts.append(chunk)
-                all_metas.append({
-                    "source": file_name,
-                    "chunk_index": idx,
-                    "char_count": len(chunk)
-                })
-                total_chunks += 1
-
-        if all_texts:
-            self.vector_store.add_documents(all_texts, all_metas, all_ids)
-            self.is_indexed = True
-
-        return {
-            "documents_ingested": len(md_files),
-            "chunks_created": total_chunks,
-            "status": "success",
-            "vector_store": settings.VECTOR_STORE
-        }
-
-    def retrieve(self, query: str, top_k: int = 3) -> Tuple[List[str], List[Dict[str, Any]]]:
-        """
-        Retrieves top relevant passages and extracts structured citations.
-        Auto-ingests on first query if store is empty.
-        """
-        if not self.is_indexed:
+    def retrieve(self, query, top_k=3):
+        if not hasattr(self, "docs"):
             self.ingest_documents()
+        tokens = set(re.findall(r"[\w\u0900-\u097f]+", query.lower())) - {
+            "skin",
+            "care",
+            "acid",
+            "my",
+            "the",
+            "for",
+            "and",
+            "a",
+            "is",
+            "what",
+            "of",
+            "how",
+            "to",
+            "can",
+            "i",
+        }
+        scores = {
+            d["id"]: len(tokens.intersection(d["keywords"].split())) for d in self.docs
+        }
+        if self.pg:
+            try:
+                vector = embedding(query)
+                with self.connect() as db:
+                    for key, rank, sim in search(
+                        db,
+                        tokens,
+                        settings.EMBEDDING_PROVIDER + ":" + settings.EMBEDDING_MODEL,
+                        vector,
+                    ):
+                        if key in scores and (
+                            scores[key] or rank > 0 or (sim or 0) > 0.55
+                        ):
+                            scores[key] += rank + (sim or 0)
+            except Exception:
+                pass
+        selected = sorted(
+            [d for d in self.docs if scores[d["id"]] > 0],
+            key=lambda d: -scores[d["id"]],
+        )[:top_k]
+        return [d["body"] for d in selected], [
+            dict(**d, snippet=d["body"]) for d in selected
+        ]
 
-        matches = self.vector_store.similarity_search_with_score(query, k=top_k)
-        passages = []
-        citations = []
 
-        for m in matches:
-            passages.append(m["text"])
-            citations.append({
-                "source": m["metadata"].get("source", "SkinFit Clinical Knowledge"),
-                "snippet": m["text"][:200] + ("..." if len(m["text"]) > 200 else ""),
-                "relevance_score": m["score"]
-            })
-
-        return passages, citations
-
-
-retriever = KnowledgeRetriever()
+retriever = Retriever()

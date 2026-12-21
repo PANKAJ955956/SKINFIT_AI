@@ -1,7 +1,17 @@
 from app.database.session import Base
 from app.models.user import User, UserProfile, ConsentRecord
-from app.models.assessment import ImageMetadata, SkinAssessment, SkinFinding, BodyAssessment
-from app.models.wellness import WellnessPlan, MealPlan, ExerciseCatalogue, ProgressRecord
+from app.models.assessment import (
+    ImageMetadata,
+    SkinAssessment,
+    SkinFinding,
+    BodyAssessment,
+)
+from app.models.wellness import (
+    WellnessPlan,
+    MealPlan,
+    ExerciseCatalogue,
+    ProgressRecord,
+)
 from app.models.product import Product, Recommendation, RecommendationFeedback
 from app.models.chat import ChatConversation, ChatMessage
 

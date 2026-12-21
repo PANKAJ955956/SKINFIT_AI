@@ -12,16 +12,14 @@ if "sqlite" in settings.DATABASE_URL:
 
 async_engine = create_async_engine(
     settings.DATABASE_URL,
+    pool_pre_ping=True,
     echo=settings.DEBUG,
     connect_args=connect_args,
-    future=True
+    future=True,
 )
 
 AsyncSessionLocal = async_sessionmaker(
-    bind=async_engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autoflush=False
+    bind=async_engine, class_=AsyncSession, expire_on_commit=False, autoflush=False
 )
 
 

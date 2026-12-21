@@ -10,38 +10,60 @@ router = APIRouter(prefix="/products", tags=["Product Marketplace"])
 @router.get("", response_model=List[ProductResponse])
 async def get_products(
     category: Optional[str] = Query(None, description="skincare, nutrition, fitness"),
-    concern: Optional[str] = Query(None, description="e.g. acne, pigmentation, dryness, posture"),
-    skin_type: Optional[str] = Query(None, description="dry, oily, combination, sensitive, normal"),
+    concern: Optional[str] = Query(
+        None, description="e.g. acne, pigmentation, dryness, posture"
+    ),
+    skin_type: Optional[str] = Query(
+        None, description="dry, oily, combination, sensitive, normal"
+    ),
     tag: Optional[str] = Query(None, description="vegan, fragrance-free, etc."),
     max_price: Optional[float] = Query(None, description="Maximum price in USD"),
-    search: Optional[str] = Query(None, description="Search keyword in name or brand")
+    search: Optional[str] = Query(None, description="Search keyword in name or brand"),
 ):
-    """Retrieves verified catalogue products with multi-dimensional filtering."""
+    """Retrieves demonstration catalogue products with multi-dimensional filtering."""
     products = recommendation_engine.products
 
     if category:
-        products = [p for p in products if p.get("category", "").lower() == category.lower()]
+        products = [
+            p for p in products if p.get("category", "").lower() == category.lower()
+        ]
 
     if concern:
         concern_lower = concern.lower()
-        products = [p for p in products if any(concern_lower in c.lower() for c in p.get("target_concerns", []))]
+        products = [
+            p
+            for p in products
+            if any(concern_lower in c.lower() for c in p.get("target_concerns", []))
+        ]
 
     if skin_type:
         st_lower = skin_type.lower()
-        products = [p for p in products if "all" in p.get("skin_types", []) or st_lower in [s.lower() for s in p.get("skin_types", [])]]
+        products = [
+            p
+            for p in products
+            if "all" in p.get("skin_types", [])
+            or st_lower in [s.lower() for s in p.get("skin_types", [])]
+        ]
 
     if tag:
         tag_lower = tag.lower()
-        products = [p for p in products if any(tag_lower in t.lower() for t in p.get("tags", []))]
+        products = [
+            p
+            for p in products
+            if any(tag_lower in t.lower() for t in p.get("tags", []))
+        ]
 
-    if max_price:
+    if max_price is not None:
         products = [p for p in products if p.get("price", 0) <= max_price]
 
     if search:
         s_lower = search.lower()
         products = [
-            p for p in products
-            if s_lower in p.get("name", "").lower() or s_lower in p.get("brand", "").lower() or s_lower in p.get("description", "").lower()
+            p
+            for p in products
+            if s_lower in p.get("name", "").lower()
+            or s_lower in p.get("brand", "").lower()
+            or s_lower in p.get("description", "").lower()
         ]
 
     return products
@@ -56,5 +78,21 @@ async def get_product_by_id(id: str):
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Product with ID '{id}' was not found in catalogue"
+        detail=f"Product with ID '{id}' was not found in catalogue",
     )
+
+
+from pydantic import BaseModel, Field
+from app.ai.ingredients import parse, retriever
+
+
+class Label(BaseModel):
+    label: str = Field(min_length=1, max_length=4000)
+    allergies: list[str] = Field(default_factory=list, max_length=50)
+
+
+@router.post("/ingredients/check")
+def check(payload: Label):
+    if not hasattr(retriever, "docs"):
+        retriever.ingest_documents()
+    return parse(payload.label, payload.allergies)

@@ -1,0 +1,7 @@
+# Reviewed retrieval
+
+data/reviewed.json contains six bilingual educational summaries linked to the American Academy of Dermatology. Each item carries an ID, topic title, publisher, URL, review date, optional publication date, version, category, section, keywords and text. Source allowlisting checks URL prefixes and metadata. An editor must verify factual support manually. Legacy Markdown remains outside the trusted index.
+
+At startup and on administrator ingestion, PostgreSQL takes a transaction-level advisory lock and upserts changed records. IDs absent from the approved manifest are removed. A model key distinguishes incompatible embeddings. A keyword overlap score is combined with PostgreSQL full-text rank and optional cosine similarity. Retrieval falls back to the packaged lexical index on query failures. No hash embeddings are used. Semantic-only matches use an uncalibrated threshold of 0.55.
+
+For semantic retrieval install sentence-transformers in the backend environment, provision a licensed local checkpoint, set EMBEDDING_PROVIDER=sentence_transformers and EMBEDDING_MODEL to the absolute checkpoint directory, and restart. Use a new versioned path for every weight change. No user query is sent to an embedding API. The default demo has no semantic checkpoint. PostgreSQL search scans a small corpus. Expand using measured relevance tests and an appropriate vector index before scaling. PDF ingestion and a general-purpose crawler are absent.

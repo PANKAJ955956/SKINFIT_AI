@@ -3,7 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles, Lock, Mail, User, ArrowRight, AlertCircle, ShieldCheck } from "lucide-react";
+import {
+  Sparkles,
+  Lock,
+  Mail,
+  User,
+  ArrowRight,
+  AlertCircle,
+  ShieldCheck,
+} from "lucide-react";
 import { api } from "@/services/api";
 
 export default function RegisterPage() {
@@ -11,8 +19,8 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [termsConsent, setTermsConsent] = useState(true);
-  const [biometricConsent, setBiometricConsent] = useState(true);
+  const [termsConsent, setTermsConsent] = useState(false);
+  const [biometricConsent, setBiometricConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -20,8 +28,8 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    if (!termsConsent || !biometricConsent) {
-      setError("Please grant required terms and biometric processing consents to proceed.");
+    if (!termsConsent) {
+      setError("Please accept the educational terms to proceed.");
       return;
     }
 
@@ -32,13 +40,17 @@ export default function RegisterPage() {
         email,
         password,
         full_name: fullName,
+        terms_consent: termsConsent,
+        biometric_consent: biometricConsent,
       });
 
       // Automatically log in after registration
       await api.login(email, password);
-      router.push("/dashboard");
+      router.push("/onboarding");
     } catch (err: any) {
-      setError(err.message || "Failed to create account. Email may already be in use.");
+      setError(
+        err.message || "Failed to create account. Email may already be in use.",
+      );
     } finally {
       setLoading(false);
     }
@@ -103,14 +115,14 @@ export default function RegisterPage() {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Password (min. 6 characters)
+              Password (min. 10 characters)
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={10}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -129,7 +141,9 @@ export default function RegisterPage() {
                 className="mt-0.5 rounded text-brand-600 focus:ring-brand-500"
               />
               <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-tight">
-                I explicitly consent to optical computer vision analysis of my uploaded photos for feature detection. I can delete all images at any time.
+                I explicitly consent to optical computer vision analysis of my
+                uploaded photos for feature detection. I can delete all images
+                at any time.
               </span>
             </label>
 
@@ -141,7 +155,8 @@ export default function RegisterPage() {
                 className="mt-0.5 rounded text-brand-600 focus:ring-brand-500"
               />
               <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-tight">
-                I understand that SkinFit AI provides educational wellness guidance, not clinical medical diagnoses.
+                I understand that SkinFit AI provides educational wellness
+                guidance, not clinical medical diagnoses.
               </span>
             </label>
           </div>
@@ -158,7 +173,10 @@ export default function RegisterPage() {
 
         <div className="text-center text-xs text-slate-500 dark:text-slate-400">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+          <Link
+            href="/login"
+            className="font-semibold text-brand-600 dark:text-brand-400 hover:underline"
+          >
             Sign in
           </Link>
         </div>

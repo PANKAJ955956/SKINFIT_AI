@@ -53,28 +53,34 @@ export interface QualityCheckResult {
 
 export interface SkinFinding {
   id?: string;
-  feature_type: "acne_lesion" | "pigmentation_spot" | "fine_line_wrinkle" | "texture_roughness";
+  feature_type:
+    | "red contrast"
+    | "dark contrast"
+    | "acne_lesion"
+    | "pigmentation_spot"
+    | "fine_line_wrinkle"
+    | "texture_roughness";
   anatomical_region: string;
   bounding_box: BoundingBox;
-  severity: "mild" | "moderate" | "pronounced";
-  confidence: number;
+  severity: "ungraded" | "mild" | "moderate" | "pronounced";
+  confidence: number | null;
 }
 
 export interface SkinAssessment {
   id: string;
   user_id: string;
   image_id?: string;
-  overall_clarity_score: number;
+  overall_clarity_score: number | null;
   estimated_skin_type?: string;
   ita_angle?: number;
   skin_tone_label?: string;
   lighting_quality: string;
   sharpness_score: number;
-  confidence_score: number;
-  acne_count: number;
-  pigmentation_count: number;
-  wrinkle_score: number;
-  texture_score: number;
+  confidence_score: number | null;
+  acne_count: number | null;
+  pigmentation_count: number | null;
+  wrinkle_score: number | null;
+  texture_score: number | null;
   summary?: string;
   limitations: string[];
   findings?: SkinFinding[];
@@ -104,7 +110,7 @@ export interface PoseKeypoint {
 
 export interface PoseAnalysis {
   is_valid_pose: boolean;
-  posture_score: number;
+  posture_score: number | null;
   neck_inclination_deg?: number;
   shoulder_tilt_deg?: number;
   torso_inclination_deg?: number;
@@ -121,7 +127,7 @@ export interface BodyAssessment {
   weight_kg: number;
   bmi_value: number;
   bmi_category: string;
-  posture_score: number;
+  posture_score: number | null;
   neck_inclination_deg?: number;
   shoulder_tilt_deg?: number;
   torso_inclination_deg?: number;

@@ -1,0 +1,1 @@
+export default {outputFileTracingRoot:process.cwd(),experimental:{cpus:2},poweredByHeader:false};

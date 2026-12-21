@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -8,17 +7,26 @@ from sqlalchemy.orm import selectinload
 from app.auth.deps import get_current_user
 from app.database.session import get_db
 from app.models.user import User, UserProfile, ConsentRecord
-from app.schemas.user import UserResponse, UserProfileUpdate, UserProfileResponse, ConsentRequest, ConsentResponse
+from app.schemas.user import (
+    UserResponse,
+    UserProfileUpdate,
+    UserProfileResponse,
+    ConsentRequest,
+    ConsentResponse,
+)
 
 router = APIRouter(prefix="/users", tags=["Users & Profiles"])
 
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_profile(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    query = select(User).where(User.id == current_user.id).options(selectinload(User.profile))
+    query = (
+        select(User)
+        .where(User.id == current_user.id)
+        .options(selectinload(User.profile))
+    )
     res = await db.execute(query)
     user = res.scalar_one()
     return user
@@ -28,7 +36,7 @@ async def get_current_user_profile(
 async def update_profile(
     payload: UserProfileUpdate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     query = select(UserProfile).where(UserProfile.user_id == current_user.id)
     res = await db.execute(query)
@@ -53,29 +61,38 @@ async def update_profile(
 async def manage_consent(
     payload: ConsentRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    query = select(ConsentRecord).where(
-        ConsentRecord.user_id == current_user.id,
-        ConsentRecord.consent_type == payload.consent_type
-    )
-    res = await db.execute(query)
-    existing = res.scalar_one_or_none()
-
-    if existing:
-        existing.is_granted = payload.is_granted
-        if not payload.is_granted:
-            existing.revoked_at = datetime.now(timezone.utc)
-        await db.commit()
-        await db.refresh(existing)
-        return existing
-
-    new_consent = ConsentRecord(
+    if payload.consent_type not in {"processing:v2", "retention:v2", "profile:v2"}:
+        raise HTTPException(422, "Unsupported consent")
+    row = ConsentRecord(
         user_id=current_user.id,
-        consent_type=payload.consent_type,
-        is_granted=payload.is_granted
+        **payload.model_dump(),
+        revoked_at=None if payload.is_granted else datetime.now(timezone.utc),
     )
-    db.add(new_consent)
+    db.add(row)
     await db.commit()
-    await db.refresh(new_consent)
-    return new_consent
+    return row
+
+
+async def granted(db, uid, kind):
+    return bool(
+        await db.scalar(
+            select(ConsentRecord.is_granted)
+            .where(
+                ConsentRecord.user_id == uid, ConsentRecord.consent_type == kind + ":v2"
+            )
+            .order_by(ConsentRecord.granted_at.desc(), ConsentRecord.id.desc())
+            .limit(1)
+        )
+    )
+
+
+@router.get("/consent")
+async def preferences(
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    return {
+        k: await granted(db, current_user.id, k)
+        for k in ("processing", "retention", "profile")
+    }

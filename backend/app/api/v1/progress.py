@@ -1,6 +1,5 @@
-from datetime import date
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import date, timedelta
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
@@ -19,8 +18,7 @@ router = APIRouter(prefix="/progress", tags=["Progress & Analytics"])
 
 @router.get("", response_model=ProgressSummaryResponse)
 async def get_progress_summary(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     query = (
         select(ProgressRecord)
@@ -34,23 +32,26 @@ async def get_progress_summary(
     # Calculate summary metrics
     total_workouts = sum(1 for r in records if r.workout_completed)
     latest_weight = records[0].weight_kg if records and records[0].weight_kg else None
-    latest_skin = records[0].skin_clarity_score if records and records[0].skin_clarity_score else None
-    
+    latest_skin = records[0].skin_clarity_score if records else None
+
     # Weight delta if multiple records exist
     weight_change = None
     if len(records) > 1 and records[0].weight_kg and records[-1].weight_kg:
         weight_change = round(records[0].weight_kg - records[-1].weight_kg, 1)
 
     # Streak calculation
-    streak = min(len(records), 7)
+    days = {r.record_date for r in records}
+    streak = 0
+    while date.today() - timedelta(days=streak) in days:
+        streak += 1
 
     return ProgressSummaryResponse(
-        current_streak_days=streak if streak > 0 else 3,
+        current_streak_days=streak,
         total_workouts=total_workouts,
-        latest_weight_kg=latest_weight or 68.5,
-        weight_change_kg=weight_change or -0.8,
-        latest_skin_score=latest_skin or 82.0,
-        history=records
+        latest_weight_kg=latest_weight,
+        weight_change_kg=weight_change,
+        latest_skin_score=latest_skin,
+        history=records,
     )
 
 
@@ -58,7 +59,7 @@ async def get_progress_summary(
 async def log_daily_progress(
     payload: ProgressRecordCreate,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     record = ProgressRecord(
         user_id=current_user.id,
@@ -68,7 +69,7 @@ async def log_daily_progress(
         skin_clarity_score=payload.skin_clarity_score,
         water_intake_liters=payload.water_intake_liters or 0.0,
         workout_completed=payload.workout_completed,
-        notes=payload.notes
+        notes=payload.notes,
     )
     db.add(record)
     await db.commit()

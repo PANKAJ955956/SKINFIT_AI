@@ -1,0 +1,10 @@
+**/.env*
+.git
+frontend
+storage
+models
+**/__pycache__
+**/*.db
+**/.venv
+**/storage
+**/*.log

@@ -22,7 +22,9 @@ export default function LoginPage() {
       await api.login(email, password);
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err.message || "Failed to sign in. Please verify your credentials.");
+      setError(
+        err.message || "Failed to sign in. Please verify your credentials.",
+      );
     } finally {
       setLoading(false);
     }
@@ -39,7 +41,8 @@ export default function LoginPage() {
             Welcome back to SkinFit AI
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Sign in to access your biometric assessments and personalized routines
+            Sign in to access your biometric assessments and personalized
+            routines
           </p>
         </div>
 
@@ -97,7 +100,10 @@ export default function LoginPage() {
 
         <div className="text-center text-xs text-slate-500 dark:text-slate-400">
           Don't have an account yet?{" "}
-          <Link href="/register" className="font-semibold text-brand-600 dark:text-brand-400 hover:underline">
+          <Link
+            href="/register"
+            className="font-semibold text-brand-600 dark:text-brand-400 hover:underline"
+          >
             Create an account
           </Link>
         </div>

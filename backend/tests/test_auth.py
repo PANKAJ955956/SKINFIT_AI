@@ -40,7 +40,7 @@ async def test_register_and_login_flow(client):
 async def test_duplicate_registration_rejected(client):
     payload = {
         "email": "dup@example.com",
-        "password": "Password123!"
+        "password": "Password123!", "terms_consent":True
     }
     res1 = await client.post("/api/v1/auth/register", json=payload)
     assert res1.status_code == 201

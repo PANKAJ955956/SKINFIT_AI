@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from pydantic import BaseModel, Field
 
 
@@ -25,8 +25,7 @@ class ProgressRecordResponse(BaseModel):
     notes: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class ProgressSummaryResponse(BaseModel):

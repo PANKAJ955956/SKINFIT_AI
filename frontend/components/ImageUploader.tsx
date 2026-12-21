@@ -1,15 +1,23 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { UploadCloud, Image as ImageIcon, X, CheckCircle, AlertTriangle } from "lucide-react";
+import {
+  UploadCloud,
+  Image as ImageIcon,
+  X,
+  CheckCircle,
+  AlertTriangle,
+} from "lucide-react";
 
 interface ImageUploaderProps {
+  onClear?: () => void;
   onFileSelected: (file: File) => void;
   acceptedFormats?: string;
   maxSizeMB?: number;
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
+  onClear,
   onFileSelected,
   acceptedFormats = "image/jpeg,image/png,image/webp",
   maxSizeMB = 15,
@@ -24,7 +32,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     setErrorMessage(null);
 
     if (!file.type.startsWith("image/")) {
-      setErrorMessage("Please select a supported image file (JPEG, PNG, WEBP).");
+      setErrorMessage(
+        "Please select a supported image file (JPEG, PNG, WEBP).",
+      );
       return;
     }
 
@@ -59,6 +69,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   };
 
   const clearSelection = () => {
+    onClear?.();
     setSelectedFile(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
@@ -85,7 +96,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             ref={inputRef}
             type="file"
             accept={acceptedFormats}
-            onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+            onChange={(e) =>
+              e.target.files?.[0] && handleFile(e.target.files[0])
+            }
             className="hidden"
           />
 

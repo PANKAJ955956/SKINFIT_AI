@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { Camera, RefreshCw, AlertCircle, CheckCircle2, ShieldAlert } from "lucide-react";
+import {
+  Camera,
+  RefreshCw,
+  AlertCircle,
+  CheckCircle2,
+  ShieldAlert,
+} from "lucide-react";
 
 interface WebcamCaptureProps {
   onCapture: (blob: Blob) => void;
@@ -19,13 +25,16 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [isInitializing, setIsInitializing] = useState(true);
 
-  const startCamera = async () => {
+  const active = useRef<MediaStream | null>(null),
+    generation = useRef(0);
+  const startCamera = React.useCallback(async () => {
+    const id = ++generation.current;
     setIsInitializing(true);
     setCameraError(null);
 
     // Stop existing stream if running
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
+    if (active.current) {
+      active.current.getTracks().forEach((track) => track.stop());
     }
 
     try {
@@ -38,6 +47,11 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({
         audio: false,
       });
 
+      if (id !== generation.current) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      active.current = mediaStream;
       setStream(mediaStream);
       if (videoRef.current) {
         videoRef.current.srcObject = mediaStream;
@@ -46,21 +60,21 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({
       setCameraError(
         err.name === "NotAllowedError"
           ? "Camera permission was denied. Please allow camera access in browser settings or use file upload."
-          : `Failed to access camera: ${err.message || "Device unavailable"}`
+          : `Failed to access camera: ${err.message || "Device unavailable"}`,
       );
     } finally {
       setIsInitializing(false);
     }
-  };
+  }, [facingMode]);
 
   useEffect(() => {
+    const counter = generation;
     startCamera();
     return () => {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      counter.current++;
+      active.current?.getTracks().forEach((t) => t.stop());
     };
-  }, [facingMode]);
+  }, [startCamera]);
 
   const captureFrame = () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -83,7 +97,7 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({
         }
       },
       "image/jpeg",
-      0.95
+      0.95,
     );
   };
 
@@ -133,7 +147,9 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({
         {isInitializing && (
           <div className="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center gap-3 text-white">
             <RefreshCw className="w-8 h-8 animate-spin text-brand-400" />
-            <p className="text-sm font-medium text-slate-300">Activating optical sensor...</p>
+            <p className="text-sm font-medium text-slate-300">
+              Activating optical sensor...
+            </p>
           </div>
         )}
 
@@ -141,7 +157,9 @@ export const WebcamCapture: React.FC<WebcamCaptureProps> = ({
         {cameraError && (
           <div className="absolute inset-0 bg-slate-950 p-6 flex flex-col items-center justify-center text-center gap-3">
             <ShieldAlert className="w-12 h-12 text-amber-500" />
-            <h4 className="text-base font-semibold text-white">Camera Access Required</h4>
+            <h4 className="text-base font-semibold text-white">
+              Camera Access Required
+            </h4>
             <p className="text-xs text-slate-400 max-w-sm">{cameraError}</p>
             <button
               onClick={startCamera}

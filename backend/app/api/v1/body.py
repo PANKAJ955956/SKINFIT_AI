@@ -1,15 +1,14 @@
-import hashlib
-import os
-import uuid
-from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+from starlette.concurrency import run_in_threadpool
+from app.media import upload
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
 from app.auth.deps import get_current_user
 from app.database.session import get_db
 from app.models.user import User
-from app.models.assessment import ImageMetadata, BodyAssessment
+from app.models.assessment import BodyAssessment
 from app.schemas.body import (
     BMICalculateRequest,
     BMICalculateResponse,
@@ -18,20 +17,19 @@ from app.schemas.body import (
     BodyAssessmentResponse,
 )
 from app.ai.body.analyzer import body_analyzer
-from app.core.config import settings
 
 router = APIRouter(prefix="/body", tags=["Body & Posture Analysis"])
 
 
 @router.post("/bmi", response_model=BMICalculateResponse)
 async def calculate_bmi_endpoint(payload: BMICalculateRequest):
-    """Computes validated WHO BMI category, healthy weight targets, and safeguards."""
+    """Calculate BMI. Adult categories require age 20 or above."""
     try:
         res = body_analyzer.calculate_bmi(
             height_cm=payload.height_cm,
             weight_kg=payload.weight_kg,
             age=payload.age,
-            gender=payload.gender
+            gender=payload.gender,
         )
         return res
     except ValueError as e:
@@ -39,41 +37,48 @@ async def calculate_bmi_endpoint(payload: BMICalculateRequest):
 
 
 @router.post("/pose", response_model=PoseAnalysisResponse)
-async def analyze_pose_endpoint(file: UploadFile = File(...)):
-    """Extracts human skeletal landmarks and computes spinal/shoulder alignment."""
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File must be a supported image format"
-        )
-
-    contents = await file.read()
-    if len(contents) > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"Image exceeds {settings.MAX_UPLOAD_SIZE_MB}MB limit"
-        )
-
+async def analyze_pose_endpoint(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await upload(file, current_user, db)
     try:
-        report = body_analyzer.analyze_pose(contents)
-        return report
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Pose analysis failed: {str(e)}"
+        report = await run_in_threadpool(body_analyzer.analyze_pose, data)
+    except ValueError:
+        raise HTTPException(422, "Inconclusive. Show your full body in even light.")
+    except Exception:
+        raise HTTPException(503, "Pose model unavailable")
+    p = current_user.profile
+    if p and p.height_cm and p.weight_kg:
+        bmi = body_analyzer.calculate_bmi(p.height_cm, p.weight_kg, p.age)
+        db.add(
+            BodyAssessment(
+                user_id=current_user.id,
+                height_cm=p.height_cm,
+                weight_kg=p.weight_kg,
+                bmi_value=bmi["bmi"],
+                bmi_category=bmi["category"],
+                shoulder_tilt_deg=report["shoulder_tilt_deg"],
+                torso_inclination_deg=report["torso_inclination_deg"],
+                limitations=report["limitations"],
+            )
         )
+        await db.commit()
+    return report
 
 
 @router.post("/assessment", response_model=BodyAssessmentResponse)
 async def create_body_assessment(
     payload: BodyAssessmentRequest,
     current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Creates a comprehensive body & posture assessment record."""
     bmi_data = body_analyzer.calculate_bmi(
         height_cm=payload.height_cm,
-        weight_kg=payload.weight_kg
+        weight_kg=payload.weight_kg,
+        age=current_user.profile.age if current_user.profile else None,
     )
 
     assessment = BodyAssessment(
@@ -82,15 +87,10 @@ async def create_body_assessment(
         weight_kg=payload.weight_kg,
         bmi_value=bmi_data["bmi"],
         bmi_category=bmi_data["category"],
-        posture_score=85.0,
-        neck_inclination_deg=10.2,
-        shoulder_tilt_deg=1.8,
-        torso_inclination_deg=2.5,
-        detected_deviations=["Good general vertical spinal balance"],
         limitations=[
             "BMI is a surrogate screening ratio and does not distinguish between adipose tissue and lean muscle mass.",
-            "Visual posture estimations should be validated in an active clinic if persistent discomfort exists."
-        ]
+            "Visual posture estimations should be validated in an active clinic if persistent discomfort exists.",
+        ],
     )
     db.add(assessment)
     await db.commit()
@@ -100,8 +100,7 @@ async def create_body_assessment(
 
 @router.get("/history", response_model=List[BodyAssessmentResponse])
 async def get_body_assessments_history(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     query = (
         select(BodyAssessment)

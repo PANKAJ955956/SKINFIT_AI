@@ -13,7 +13,7 @@ import {
   Bot,
   LineChart,
   User,
-  Shield
+  Shield,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -36,7 +36,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = "" }) => {
   ];
 
   return (
-    <aside className={`w-64 border-r border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm flex flex-col justify-between py-6 px-4 ${className}`}>
+    <aside
+      className={`w-64 border-r border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm flex flex-col justify-between py-6 px-4 ${className}`}
+    >
       <div className="space-y-6">
         <div className="px-3">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -44,7 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = "" }) => {
           </p>
         </div>
 
-        <nav className="space-y-1">
+        <section className="space-y-1">
           {navigation.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
@@ -58,23 +60,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = "" }) => {
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60"
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? "text-brand-600 dark:text-brand-400" : "text-slate-400"}`} />
+                <Icon
+                  className={`w-4 h-4 ${isActive ? "text-brand-600 dark:text-brand-400" : "text-slate-400"}`}
+                />
                 {item.name}
               </Link>
             );
           })}
-        </nav>
+        </section>
       </div>
 
       <div className="p-3 bg-gradient-to-br from-brand-50 to-accent-50/50 dark:from-slate-800 dark:to-slate-800/50 rounded-2xl border border-brand-100 dark:border-slate-700">
         <div className="flex items-center gap-2 mb-1.5">
           <Shield className="w-4 h-4 text-brand-600 dark:text-brand-400" />
           <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-            Clinical Privacy Shield
+            Privacy settings
           </span>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-          Biometric scans are encrypted and never sold. You can purge all photos at any time.
+          Manage photo permissions in Privacy.
         </p>
       </div>
     </aside>

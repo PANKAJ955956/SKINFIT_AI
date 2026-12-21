@@ -27,8 +27,7 @@ class UserProfileResponse(UserProfileBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class UserResponse(BaseModel):
@@ -40,8 +39,7 @@ class UserResponse(BaseModel):
     created_at: datetime
     profile: Optional[UserProfileResponse] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class ConsentRequest(BaseModel):
@@ -56,5 +54,4 @@ class ConsentResponse(BaseModel):
     granted_at: datetime
     revoked_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}

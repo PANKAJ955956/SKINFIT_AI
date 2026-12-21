@@ -14,7 +14,7 @@ import {
   Recommendation,
   ChatMessage,
   ProgressSummary,
-  ProgressRecord
+  ProgressRecord,
 } from "@/types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -24,7 +24,7 @@ class ApiClient {
 
   constructor() {
     if (typeof window !== "undefined") {
-      this.token = localStorage.getItem("skinfit_token");
+      this.token = sessionStorage.getItem("skinfit_token");
     }
   }
 
@@ -32,21 +32,21 @@ class ApiClient {
     this.token = token;
     if (typeof window !== "undefined") {
       if (token) {
-        localStorage.setItem("skinfit_token", token);
+        sessionStorage.setItem("skinfit_token", token);
       } else {
-        localStorage.removeItem("skinfit_token");
+        sessionStorage.removeItem("skinfit_token");
       }
     }
   }
 
   getToken(): string | null {
     if (typeof window !== "undefined" && !this.token) {
-      this.token = localStorage.getItem("skinfit_token");
+      this.token = sessionStorage.getItem("skinfit_token");
     }
     return this.token;
   }
 
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${API_BASE_URL}/api/v1${endpoint}`;
     const headers: Record<string, string> = {
       ...(options.headers as Record<string, string>),
@@ -63,6 +63,7 @@ class ApiClient {
     }
 
     const response = await fetch(url, {
+      signal: AbortSignal.timeout(30000),
       ...options,
       headers,
     });
@@ -72,7 +73,10 @@ class ApiClient {
       try {
         const errorData = await response.json();
         if (errorData.detail) {
-          errorMessage = typeof errorData.detail === "string" ? errorData.detail : JSON.stringify(errorData.detail);
+          errorMessage =
+            typeof errorData.detail === "string"
+              ? errorData.detail
+              : errorData.detail[0]?.msg || "Check your entries";
         }
       } catch (_) {}
       throw new Error(errorMessage);
@@ -91,10 +95,16 @@ class ApiClient {
     return res;
   }
 
-  async register(data: { email: string; password: string; full_name?: string }): Promise<User> {
+  async register(data: {
+    email: string;
+    password: string;
+    full_name?: string;
+    terms_consent: boolean;
+    biometric_consent: boolean;
+  }): Promise<User> {
     return this.request<User>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ ...data, terms_consent: true, biometric_consent: true }),
+      body: JSON.stringify(data),
     });
   }
 
@@ -141,7 +151,12 @@ class ApiClient {
   }
 
   // --- Body & Posture ---
-  async calculateBMI(data: { height_cm: number; weight_kg: number; age?: number; gender?: string }): Promise<BMICalculation> {
+  async calculateBMI(data: {
+    height_cm: number;
+    weight_kg: number;
+    age?: number;
+    gender?: string;
+  }): Promise<BMICalculation> {
     return this.request<BMICalculation>("/body/bmi", {
       method: "POST",
       body: JSON.stringify(data),
@@ -157,7 +172,10 @@ class ApiClient {
     });
   }
 
-  async createBodyAssessment(data: { height_cm: number; weight_kg: number }): Promise<BodyAssessment> {
+  async createBodyAssessment(data: {
+    height_cm: number;
+    weight_kg: number;
+  }): Promise<BodyAssessment> {
     return this.request<BodyAssessment>("/body/assessment", {
       method: "POST",
       body: JSON.stringify(data),
@@ -169,8 +187,9 @@ class ApiClient {
   }
 
   // --- Wellness & Plans ---
-  async generateWellnessPlan(): Promise<WellnessPlan> {
-    return this.request<WellnessPlan>("/wellness/plan", {
+  async generateWellnessPlan(screened: boolean): Promise<{ days: string[] }> {
+    return this.request<{ days: string[] }>("/wellness/plan", {
+      body: JSON.stringify({ screened }),
       method: "POST",
     });
   }
@@ -186,7 +205,12 @@ class ApiClient {
   }
 
   // --- Products & Marketplace ---
-  async getProducts(params?: { category?: string; concern?: string; skin_type?: string; search?: string }): Promise<Product[]> {
+  async getProducts(params?: {
+    category?: string;
+    concern?: string;
+    skin_type?: string;
+    search?: string;
+  }): Promise<Product[]> {
     const searchParams = new URLSearchParams();
     if (params?.category) searchParams.set("category", params.category);
     if (params?.concern) searchParams.set("concern", params.concern);
@@ -207,7 +231,11 @@ class ApiClient {
     });
   }
 
-  async submitRecommendationFeedback(recommendation_id: string, is_helpful: boolean, rating?: number): Promise<any> {
+  async submitRecommendationFeedback(
+    recommendation_id: string,
+    is_helpful: boolean,
+    rating?: number,
+  ): Promise<any> {
     return this.request("/recommendations/feedback", {
       method: "POST",
       body: JSON.stringify({ recommendation_id, is_helpful, rating }),
@@ -215,7 +243,14 @@ class ApiClient {
   }
 
   // --- Assistant & RAG ---
-  async sendAssistantMessage(message: string, conversation_id?: string): Promise<{ conversation_id: string; message: ChatMessage; disclaimer: string }> {
+  async sendAssistantMessage(
+    message: string,
+    conversation_id?: string,
+  ): Promise<{
+    conversation_id: string;
+    message: ChatMessage;
+    disclaimer: string;
+  }> {
     return this.request("/assistant/chat", {
       method: "POST",
       body: JSON.stringify({ message, conversation_id, include_rag: true }),
@@ -240,7 +275,11 @@ class ApiClient {
     });
   }
 
-  async deleteAccountImages(): Promise<{ status: string; message: string; deleted_count: number }> {
+  async deleteAccountImages(): Promise<{
+    status: string;
+    message: string;
+    deleted_count: number;
+  }> {
     return this.request("/account/images", {
       method: "DELETE",
     });

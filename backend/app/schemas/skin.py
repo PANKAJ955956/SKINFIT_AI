@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from pydantic import BaseModel, Field
 
 
@@ -15,7 +15,9 @@ class QualityCheckResponse(BaseModel):
     face_detected: bool
     face_count: int
     face_bounding_box: Optional[BoundingBox] = None
-    lighting_condition: str  # "good", "adequate", "underexposed", "overexposed", "harsh_shadows"
+    lighting_condition: (
+        str  # "good", "adequate", "underexposed", "overexposed", "harsh_shadows"
+    )
     brightness_mean: float
     sharpness_score: float
     is_blurry: bool
@@ -28,33 +30,31 @@ class SkinFindingResponse(BaseModel):
     anatomical_region: str  # "forehead", "left_cheek", "right_cheek", "chin", "nose"
     bounding_box: BoundingBox
     severity: str  # "mild", "moderate", "pronounced"
-    confidence: float
+    confidence: Optional[float] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class SkinAssessmentResponse(BaseModel):
     id: str
     user_id: str
     image_id: Optional[str] = None
-    overall_clarity_score: float
+    overall_clarity_score: Optional[float] = None
     estimated_skin_type: Optional[str] = None
     ita_angle: Optional[float] = None
     skin_tone_label: Optional[str] = None
     lighting_quality: str
     sharpness_score: float
-    confidence_score: float
-    acne_count: int
-    pigmentation_count: int
-    wrinkle_score: float
-    texture_score: float
+    confidence_score: Optional[float] = None
+    acne_count: Optional[int] = None
+    pigmentation_count: Optional[int] = None
+    wrinkle_score: Optional[float] = None
+    texture_score: Optional[float] = None
     summary: Optional[str] = None
     limitations: List[str] = Field(default_factory=list)
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class SkinAssessmentDetailResponse(SkinAssessmentResponse):

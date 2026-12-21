@@ -26,10 +26,10 @@ import { ProgressSummary, ProgressRecord } from "@/types";
 
 export default function ProgressPage() {
   const [progress, setProgress] = useState<ProgressSummary | null>(null);
-  const [weightInput, setWeightInput] = useState<string>("68.5");
-  const [waterInput, setWaterInput] = useState<string>("2.5");
-  const [skinInput, setSkinInput] = useState<string>("85");
-  const [workoutChecked, setWorkoutChecked] = useState<boolean>(true);
+  const [weightInput, setWeightInput] = useState<string>("");
+  const [waterInput, setWaterInput] = useState<string>("");
+  const [skinInput, setSkinInput] = useState<string>("");
+  const [workoutChecked, setWorkoutChecked] = useState<boolean>(false);
   const [notesInput, setNotesInput] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,9 +53,9 @@ export default function ProgressPage() {
     setSaving(true);
     try {
       await api.logProgress({
-        weight_kg: Number(weightInput),
+        weight_kg: weightInput ? Number(weightInput) : undefined,
         water_intake_liters: Number(waterInput),
-        skin_clarity_score: Number(skinInput),
+        skin_clarity_score: skinInput ? Number(skinInput) : undefined,
         workout_completed: workoutChecked,
         notes: notesInput,
       });
@@ -65,28 +65,25 @@ export default function ProgressPage() {
       setProgress(updated);
       setNotesInput("");
     } catch (err) {
-      console.error("Failed to log progress", err);
+      alert("Could not save. Check inputs and sign in.");
     } finally {
       setSaving(false);
     }
   };
 
-  // Sample or formatted chart data
-  const chartData = [
-    { day: "Mon", skin: 78, weight: 69.2 },
-    { day: "Tue", skin: 80, weight: 69.0 },
-    { day: "Wed", skin: 82, weight: 68.8 },
-    { day: "Thu", skin: 81, weight: 68.9 },
-    { day: "Fri", skin: 84, weight: 68.6 },
-    { day: "Sat", skin: 85, weight: 68.5 },
-    { day: "Sun", skin: 88, weight: 68.3 },
-  ];
-
+  const chartData = (progress?.history ?? [])
+    .slice()
+    .reverse()
+    .map((r) => ({
+      day: r.record_date,
+      skin: r.skin_clarity_score,
+      weight: r.weight_kg,
+    }));
   return (
     <div className="flex-1 flex flex-col md:flex-row min-h-screen">
       <Sidebar className="hidden md:flex" />
 
-      <main className="flex-1 p-6 md:p-10 max-w-6xl mx-auto space-y-8">
+      <section className="flex-1 p-6 md:p-10 max-w-6xl mx-auto space-y-8">
         {/* Header */}
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950/50 border border-brand-200/80 dark:border-brand-800/60 text-xs font-semibold text-brand-700 dark:text-brand-300">
@@ -97,17 +94,20 @@ export default function ProgressPage() {
             Biometric Progress & Trend Analytics
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Track daily hydration, skin clarity evolution, and workout adherence.
+            Track daily hydration, skin clarity evolution, and workout
+            adherence.
           </p>
         </div>
 
         {/* Executive Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-            <span className="text-xs font-semibold text-slate-500">Current Streak</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Current Streak
+            </span>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-black text-slate-900 dark:text-white">
-                {progress?.current_streak_days || 7}
+                {progress?.current_streak_days ?? 0}
               </span>
               <span className="text-xs font-bold text-amber-500 flex items-center gap-1">
                 <Flame className="w-4 h-4" /> Consecutive Days
@@ -116,18 +116,24 @@ export default function ProgressPage() {
           </div>
 
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-            <span className="text-xs font-semibold text-slate-500">Skin Clarity Delta</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Latest skin self-rating
+            </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-emerald-600">+10.0 pts</span>
-              <span className="text-xs font-bold text-slate-400">over 14 days</span>
+              <span className="text-3xl font-black text-emerald-600">
+                {progress?.latest_skin_score ?? "—"}
+              </span>
+              <span className="text-xs font-bold text-slate-400">/100</span>
             </div>
           </div>
 
           <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
-            <span className="text-xs font-semibold text-slate-500">Total Completed Workouts</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Total Completed Workouts
+            </span>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-black text-brand-600 dark:text-brand-400">
-                {progress?.total_workouts || 12}
+                {progress?.total_workouts ?? 0}
               </span>
               <span className="text-xs font-bold text-slate-400">sessions</span>
             </div>
@@ -159,7 +165,11 @@ export default function ProgressPage() {
                 <LineChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
                   <XAxis dataKey="day" stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} domain={["dataMin - 5", "dataMax + 5"]} />
+                  <YAxis
+                    stroke="#94a3b8"
+                    fontSize={11}
+                    domain={["dataMin - 5", "dataMax + 5"]}
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "rgba(15, 23, 42, 0.9)",
@@ -225,7 +235,7 @@ export default function ProgressPage() {
 
               <div>
                 <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Estimated Skin Clarity (0-100)
+                  Self-rated skin clarity (0-100)
                 </label>
                 <input
                   type="number"
@@ -270,7 +280,12 @@ export default function ProgressPage() {
             </form>
           </div>
         </div>
-      </main>
+        {progress?.history.map((r) => (
+          <p key={r.id}>
+            {r.record_date} · {r.water_intake_liters} L · {r.notes}
+          </p>
+        ))}
+      </section>
     </div>
   );
 }
