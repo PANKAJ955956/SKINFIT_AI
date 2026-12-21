@@ -9,6 +9,8 @@ router = APIRouter(prefix="/products", tags=["Product Marketplace"])
 
 @router.get("", response_model=List[ProductResponse])
 async def get_products(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
     category: Optional[str] = Query(None, description="skincare, nutrition, fitness"),
     concern: Optional[str] = Query(
         None, description="e.g. acne, pigmentation, dryness, posture"
@@ -66,7 +68,7 @@ async def get_products(
             or s_lower in p.get("description", "").lower()
         ]
 
-    return products
+    return products[offset : offset + limit]
 
 
 @router.get("/{id}", response_model=ProductResponse)

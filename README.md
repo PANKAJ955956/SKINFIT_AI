@@ -13,6 +13,7 @@ cd backend
 python -m pip install -r requirements.txt
 python -m alembic upgrade head
 python scripts/models.py
+python scripts/embeddings.py
 python -m uvicorn app.main:app --port 8000
 ```
 
@@ -28,7 +29,7 @@ Open [the app](http://localhost:3000) and [API explorer](http://localhost:8000/d
 
 ## Verification
 
-In backend run `python -m pytest -q`. The successful face test needs the model bundle. Stop development servers before running the frontend commands below. Playwright starts its own API with an in-memory database. Local tests use installed Chrome. CI uses Playwright Chromium.
+In backend install test helpers with `python -m pip install -r requirements-test.txt` and run `python -m pytest -q`. The successful face test needs the model bundle. Stop development servers before running the frontend commands below. Playwright starts its own API with an in-memory database. Local tests use installed Chrome. CI uses Playwright Chromium.
 
 ```sh
 npm run lint
@@ -39,7 +40,7 @@ npx playwright test
 
 ## Scope
 
-The catalogue, exercise library and sample food data are illustrative. Product prices are USD examples. Real retailers, OCR, product reviews, clinical detection, side-view posture, dietary macro planning and unrestricted multilingual conversation are outside this build. The language model can rank reviewed material. Core responses are deterministic. The web manifest provides app metadata without offline storage of sensitive pages.
+The catalogue, exercise library and sample food data are illustrative. Product prices are USD examples. Real retail feeds, clinical detection, prescribed macro targets and unrestricted multilingual conversation are outside this build. The language model can rank reviewed material. Core responses are deterministic. Use Inside the label for local English OCR. Product reviews and favourites are private. Set EMBEDDING_PROVIDER=minilm after provisioning the ONNX files to enable semantic retrieval. The web manifest provides app metadata without offline storage of sensitive pages.
 
 ## Engineering notes
 

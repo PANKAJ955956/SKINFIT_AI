@@ -90,7 +90,7 @@ class BodyPostureAnalyzer:
             "tdee_sedentary_est": tdee_sedentary,
         }
 
-    def analyze_pose(self, image_bytes):
+    def analyze_pose(self, image_bytes, view="front"):
         from app.ai.vision.registry import landmarks
         from app.ai.vision.image_utils import compute_image_metrics
 
@@ -100,6 +100,36 @@ class BodyPostureAnalyzer:
             raise ValueError("Refocus in even light.")
         points = landmarks("pose", image)
         h, w = image.shape[:2]
+        if view == "side":
+            side = max(
+                ([7, 11, 23, 27], [8, 12, 24, 28]), key=lambda ids: min(points[ids, 2])
+            )
+            if any(
+                not (0 <= x < w and 0 <= y < h and v >= 0.6) for x, y, v in points[side]
+            ):
+                raise ValueError("Show ear, shoulder, hip and ankle in profile")
+            ear, shoulder, hip, ankle = points[side, :2]
+            if (
+                shoulder[1] - ear[1] < 15
+                or hip[1] - shoulder[1] < 50
+                or abs(points[11, 0] - points[12, 0]) > 0.35 * (hip[1] - shoulder[1])
+            ):
+                raise ValueError("Stand in profile")
+            angle = math.degrees(
+                math.atan2(abs(ear[0] - shoulder[0]), shoulder[1] - ear[1])
+            )
+            return dict(
+                is_valid_pose=True,
+                posture_score=None,
+                neck_inclination_deg=round(angle, 1),
+                keypoints=[
+                    dict(name=str(i), x=x / w, y=y / h, visibility=v)
+                    for i, (x, y, v) in enumerate(points)
+                ],
+                limitations=[
+                    "Absolute ear-to-shoulder angle from vertical. Camera tilt and head rotation affect it. This does not measure spinal curvature."
+                ],
+            )
         ids = [11, 12, 23, 24, 27, 28]
         if any(not (0 <= x < w and 0 <= y < h and v >= 0.6) for x, y, v in points[ids]):
             raise ValueError("Include both shoulders, hips and ankles.")

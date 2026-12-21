@@ -63,6 +63,11 @@ async def close(
     current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     await delete_all_user_images(current_user, db)
+    from app.models import Activity, ProductNote, WeeklyMenu, Routine
+    from sqlalchemy import delete
+
+    for cls in (Activity, ProductNote, WeeklyMenu, Routine):
+        await db.execute(delete(cls).where(cls.user_id == current_user.id))
     await db.delete(current_user)
     await db.commit()
     return {"status": "deleted"}

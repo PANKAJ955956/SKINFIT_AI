@@ -1,6 +1,7 @@
+from fastapi import Query
 from starlette.concurrency import run_in_threadpool
 from app.media import upload
-from typing import List
+from typing import Literal, List
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
@@ -38,13 +39,14 @@ async def calculate_bmi_endpoint(payload: BMICalculateRequest):
 
 @router.post("/pose", response_model=PoseAnalysisResponse)
 async def analyze_pose_endpoint(
+    view: Literal["front", "side"] = "front",
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     data = await upload(file, current_user, db)
     try:
-        report = await run_in_threadpool(body_analyzer.analyze_pose, data)
+        report = await run_in_threadpool(body_analyzer.analyze_pose, data, view)
     except ValueError:
         raise HTTPException(422, "Inconclusive. Show your full body in even light.")
     except Exception:
@@ -59,8 +61,9 @@ async def analyze_pose_endpoint(
                 weight_kg=p.weight_kg,
                 bmi_value=bmi["bmi"],
                 bmi_category=bmi["category"],
-                shoulder_tilt_deg=report["shoulder_tilt_deg"],
-                torso_inclination_deg=report["torso_inclination_deg"],
+                shoulder_tilt_deg=report.get("shoulder_tilt_deg"),
+                neck_inclination_deg=report.get("neck_inclination_deg"),
+                torso_inclination_deg=report.get("torso_inclination_deg"),
                 limitations=report["limitations"],
             )
         )
@@ -100,13 +103,17 @@ async def create_body_assessment(
 
 @router.get("/history", response_model=List[BodyAssessmentResponse])
 async def get_body_assessments_history(
-    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     query = (
         select(BodyAssessment)
         .where(BodyAssessment.user_id == current_user.id)
         .order_by(desc(BodyAssessment.created_at))
-        .limit(20)
+        .offset(offset)
+        .limit(limit)
     )
     res = await db.execute(query)
     records = res.scalars().all()

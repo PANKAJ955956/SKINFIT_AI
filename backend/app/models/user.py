@@ -84,6 +84,7 @@ class UserProfile(Base):
         nullable=False,
     )
 
+    care_preferences = Column(JSON, nullable=True)
     age = Column(Integer, nullable=True)
     gender = Column(String(50), nullable=True)
     height_cm = Column(Float, nullable=True)

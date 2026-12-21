@@ -15,7 +15,13 @@ from app.models.wellness import (
 from app.models.product import Product, Recommendation, RecommendationFeedback
 from app.models.chat import ChatConversation, ChatMessage
 
+from app.models.activity import Activity, ProductNote, WeeklyMenu, Routine
+
 __all__ = [
+    "Activity",
+    "ProductNote",
+    "WeeklyMenu",
+    "Routine",
     "Base",
     "User",
     "UserProfile",

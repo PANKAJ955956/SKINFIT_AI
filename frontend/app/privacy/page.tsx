@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Desk, useTask, list } from "@/components/Desk";
 import { api } from "@/services/api";
@@ -19,13 +19,17 @@ import type {
 export default function Privacy() {
   const { run, busy, notice } = useTask(),
     [prefs, set] = useState<Record<string, boolean>>({}),
+    [events, activity] = useState<
+      { at: string; action: string; duration_ms?: number }[]
+    >([]),
     [msg, say] = useState("");
-  async function load() {
+  const load = useCallback(async () => {
+    activity(await api.request<typeof events>("/me/events"));
     set(await api.request<Record<string, boolean>>("/users/consent"));
-  }
+  }, []);
   useEffect(() => {
     run(load);
-  }, [run]);
+  }, [run, load]);
   return (
     <Desk title="Privacy & consent">
       {notice}
@@ -91,6 +95,16 @@ export default function Privacy() {
         </button>
       </div>
       <p>{msg}</p>
+      <details className="panel">
+        <summary>Recent consent and Copilot activity</summary>
+        {events.map((event, i) => (
+          <p key={i}>
+            {new Date(event.at).toLocaleString()} · {event.action}{" "}
+            {event.duration_ms != null ? event.duration_ms + " ms" : ""}
+          </p>
+        ))}
+        {!events.length && "No activity yet."}
+      </details>
     </Desk>
   );
 }

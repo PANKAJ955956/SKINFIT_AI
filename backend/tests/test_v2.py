@@ -260,3 +260,178 @@ async def test_validation_redacts_inputs(client):
         root + "/auth/register", json=dict(email="x", password="abcd")
     )
     assert r.status_code == 422 and "abcd" not in r.text
+
+
+async def test_personal_records(client):
+    a = await login(client, "records")
+    b = await login(client, "separate")
+    key = "prod-001"
+    note = {"review": "sample", "rating": 4, "saved": True}
+    r = await client.put(root + "/me/products/" + key, headers=a, json=note)
+    assert r.json()["rating"] == 4
+    assert (await client.get(root + "/me/products", headers=b)).json() == []
+    assert (await client.get(root + "/me/products", headers=a)).json()[0]["saved"]
+    payload = {"morning": [key], "evening": []}
+    assert (
+        await client.post(root + "/routine", headers=a, json=payload)
+    ).status_code == 200
+    assert (await client.get(root + "/routine", headers=b)).json() is None
+    assert (await client.get(root + "/routine", headers=a)).json()["morning"] == [key]
+    await client.put(
+        root + "/users/profile",
+        headers=a,
+        json={"care_preferences": {"sensitivities": ["glycerin"]}},
+    )
+    assert (
+        await client.post(root + "/routine", headers=a, json=payload)
+    ).status_code == 422
+    await client.post(root + "/assistant/chat", headers=a, json={"message": "routine"})
+    assert (await client.get(root + "/me/events", headers=a)).json()[0][
+        "action"
+    ] == "agent:routine"
+    assert (await client.get(root + "/me/events", headers=b)).json() == []
+    assert (await client.delete(root + "/account", headers=a)).status_code == 200
+
+
+async def test_exfoliation(client):
+    rows = (
+        await client.post(
+            root + "/products/ingredients/check",
+            json={"label": "Retinol, Glycolic Acid"},
+        )
+    ).json()
+    assert rows[0]["caution_source"].startswith("https://www.aad.org")
+    assert "irritate" in rows[0]["caution"]
+
+
+async def test_side_pose(monkeypatch):
+    import numpy as np
+    import app.ai.vision.registry as registry
+    from app.ai.body.analyzer import body_analyzer
+
+    points = np.zeros((33, 3))
+    points[[7, 11, 12, 23, 27]] = [
+        [120, 45, 0.95],
+        [100, 100, 0.99],
+        [103, 105, 0.8],
+        [100, 200, 0.95],
+        [100, 350, 0.92],
+    ]
+    monkeypatch.setattr(registry, "landmarks", lambda kind, img: points)
+    buf = io.BytesIO()
+    Image.fromarray(
+        np.random.default_rng(13).integers(0, 255, (400, 400, 3), dtype=np.uint8)
+    ).save(buf, "PNG")
+    result = body_analyzer.analyze_pose(buf.getvalue(), "side")
+    assert result["neck_inclination_deg"] == 20.0
+    points[7, 2] = 0
+    with pytest.raises(ValueError):
+        body_analyzer.analyze_pose(buf.getvalue(), "side")
+
+
+async def test_real_embeddings(monkeypatch):
+    from pathlib import Path
+    from app.rag.retriever import Retriever
+    from app.rag.embeddings import embedding
+    import json
+
+    if not (Path(settings.MODEL_DIR) / "minilm.onnx").exists():
+        pytest.skip("Run scripts/embeddings.py first")
+    monkeypatch.setattr(settings, "EMBEDDING_PROVIDER", "minilm")
+    retriever = Retriever()
+    retriever.ingest_documents()
+    assert len(json.loads(embedding("test"))) == 384
+    assert (
+        retriever.retrieve("protect against sunlight sunscreen")[1][0]["id"]
+        == "sunscreen"
+    )
+    assert (
+        retriever.retrieve("desk monitor", category="posture and ergonomics")[1][0][
+            "id"
+        ]
+        == "desk"
+    )
+
+
+async def test_s3_roundtrip(monkeypatch):
+    from moto import mock_aws
+    import boto3
+    from app import media
+
+    with mock_aws():
+        s3 = boto3.client("s3", region_name="us-east-1")
+        s3.create_bucket(Bucket="skinfit-testing")
+        monkeypatch.setattr(media, "bucket", lambda: s3)
+        monkeypatch.setattr(settings, "R2_BUCKET", "skinfit-testing")
+        buf = io.BytesIO()
+        Image.new("RGB", (80, 80), "pink").save(buf, "PNG")
+        row = media.save("tester", buf.getvalue())
+        obj = s3.get_object(Bucket=settings.R2_BUCKET, Key=row.file_path[3:])
+        assert obj["Body"].read().startswith(b"\xff\xd8")
+        assert obj["CacheControl"] == "private,no-store"
+        media.erase(row)
+        assert s3.list_objects_v2(Bucket=settings.R2_BUCKET)["KeyCount"] == 0
+
+
+@pytest.mark.parametrize("provider", ["openai", "gemini"])
+async def test_provider_contract(monkeypatch, provider):
+    import httpx, json
+    from app.llm.provider import EvidenceSelector
+
+    calls = []
+
+    async def respond(self, url, **kwargs):
+        calls.append(url)
+        assert kwargs["json"]["model"] == "contract-test"
+        return httpx.Response(
+            429 if len(calls) == 1 else 200,
+            request=httpx.Request("POST", url),
+            json={"choices": [{"message": {"content": json.dumps({"index": 1})}}]},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", respond)
+    monkeypatch.setattr(settings, "LLM_PROVIDER", provider)
+    monkeypatch.setattr(settings, provider.upper() + "_API_KEY", "test-value")
+    monkeypatch.setattr(settings, "LLM_MODEL", "contract-test")
+    assert await EvidenceSelector().select("test", ["a", "b"]) == 1
+    assert len(calls) == 2
+    assert ("googleapis" in calls[0]) == (provider == "gemini")
+
+
+async def test_sourced_languages(client):
+    for language, fragment in [
+        ("en", "sunscreen"),
+        ("hi", "सनस्क्रीन"),
+        ("hinglish", "chunein"),
+    ]:
+        r = await client.post(
+            root + "/assistant/chat",
+            json={"message": "sunscreen", "language": language},
+        )
+        msg = r.json()["message"]
+        assert fragment in msg["content"] and msg["citations"]
+
+
+async def test_markdown_review_draft(tmp_path):
+    from scripts.prepare_sources import prepare
+
+    path = tmp_path / "guide.md"
+    path.write_text(
+        "# Purpose\nRead the label.\n\nVerify the ingredients.", encoding="utf8"
+    )
+    rows = list(
+        prepare(
+            path,
+            dict(
+                title="Test",
+                source="https://example.org",
+                version=1,
+                publisher="Test",
+                review_date="2026-12-21",
+                evidence="test",
+                keywords="label",
+                category="test",
+            ),
+        )
+    )
+    assert len(rows) == 2 and rows[0]["section"] == "Purpose"

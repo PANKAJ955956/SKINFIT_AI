@@ -13,12 +13,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: pip install -r backend/requirements.txt
-      - run: python scripts/models.py && python -m alembic upgrade head && python -m pytest -q
+      - run: pip install -r backend/requirements-test.txt
+      - run: python scripts/models.py && python scripts/embeddings.py && python -m alembic upgrade head && python -m pytest -q
         working-directory: backend
       - run: npm ci && npm run lint && npx tsc --noEmit && npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium && npx playwright test
         working-directory: frontend
-      - run: cp .env.example .env && docker compose up --build --wait --wait-timeout 240
+      - run: docker compose config --quiet && docker compose up --build --wait --wait-timeout 300
+      - run: docker compose exec -T -e EMBEDDING_PROVIDER=minilm backend python -m scripts.integration
+      - if: failure()
+        run: docker compose logs --tail=60
       - run: curl -fsS http://127.0.0.1:8000/ready

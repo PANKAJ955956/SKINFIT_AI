@@ -6,6 +6,254 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/me/products": {
+      "get": {
+        "tags": [
+          "Personal care"
+        ],
+        "summary": "Notes",
+        "operationId": "notes_api_v1_me_products_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Entry"
+                  },
+                  "type": "array",
+                  "title": "Response Notes Api V1 Me Products Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/products/{product_id}": {
+      "put": {
+        "tags": [
+          "Personal care"
+        ],
+        "summary": "Update",
+        "operationId": "update_api_v1_me_products__product_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Note"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/events": {
+      "get": {
+        "tags": [
+          "Personal care"
+        ],
+        "summary": "Events",
+        "operationId": "events_api_v1_me_events_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wellness/history": {
+      "get": {
+        "tags": [
+          "Personal care"
+        ],
+        "summary": "Menus",
+        "operationId": "menus_api_v1_wellness_history_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/routine": {
+      "get": {
+        "tags": [
+          "Personal care"
+        ],
+        "summary": "Current",
+        "operationId": "current_api_v1_routine_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Plan"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Current Api V1 Routine Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Personal care"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_routine_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Plan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/register": {
       "post": {
         "tags": [
@@ -327,27 +575,62 @@
         ],
         "summary": "Get Skin Assessments History",
         "operationId": "get_skin_assessments_history_api_v1_skin_assessments_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/SkinAssessmentResponse"
                   },
-                  "type": "array",
                   "title": "Response Get Skin Assessments History Api V1 Skin Assessments Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/skin/assessments/{id}": {
@@ -446,15 +729,36 @@
         ],
         "summary": "Analyze Pose Endpoint",
         "operationId": "analyze_pose_endpoint_api_v1_body_pose_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "front",
+                "side"
+              ],
+              "type": "string",
+              "default": "front",
+              "title": "View"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_analyze_pose_endpoint_api_v1_body_pose_post"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -477,12 +781,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/body/assessment": {
@@ -539,27 +838,62 @@
         ],
         "summary": "Get Body Assessments History",
         "operationId": "get_body_assessments_history_api_v1_body_history_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/BodyAssessmentResponse"
                   },
-                  "type": "array",
                   "title": "Response Get Body Assessments History Api V1 Body History Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/wellness/plan": {
@@ -723,6 +1057,29 @@
         "description": "Retrieves demonstration catalogue products with multi-dimensional filtering.",
         "operationId": "get_products_api_v1_products_get",
         "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
           {
             "name": "category",
             "in": "query",
@@ -1663,6 +2020,46 @@
         ],
         "title": "BoundingBox"
       },
+      "Care": {
+        "properties": {
+          "climate": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Climate",
+            "default": ""
+          },
+          "routine": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Routine",
+            "default": ""
+          },
+          "preferences": {
+            "type": "string",
+            "maxLength": 240,
+            "title": "Preferences",
+            "default": ""
+          },
+          "preferred_ingredients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Preferred Ingredients"
+          },
+          "sensitivities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Sensitivities"
+          }
+        },
+        "type": "object",
+        "title": "Care"
+      },
       "ChatMessageSchema": {
         "properties": {
           "id": {
@@ -1729,6 +2126,17 @@
               }
             ],
             "title": "Conversation Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "hi",
+              "en",
+              "hinglish"
+            ],
+            "title": "Language",
+            "default": "auto"
           },
           "external_text": {
             "type": "boolean",
@@ -1930,6 +2338,43 @@
           "granted_at"
         ],
         "title": "ConsentResponse"
+      },
+      "Entry": {
+        "properties": {
+          "saved": {
+            "type": "boolean",
+            "title": "Saved",
+            "default": false
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "review": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Review",
+            "default": ""
+          },
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id"
+        ],
+        "title": "Entry"
       },
       "ExerciseResponse": {
         "properties": {
@@ -2153,6 +2598,68 @@
           "days"
         ],
         "title": "Menu"
+      },
+      "Note": {
+        "properties": {
+          "saved": {
+            "type": "boolean",
+            "title": "Saved",
+            "default": false
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "review": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Review",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Note"
+      },
+      "Plan": {
+        "properties": {
+          "morning": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Morning"
+          },
+          "evening": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Evening"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "morning",
+          "evening"
+        ],
+        "title": "Plan"
       },
       "PoseAnalysisResponse": {
         "properties": {
@@ -3286,6 +3793,16 @@
       },
       "UserProfileResponse": {
         "properties": {
+          "care_preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Care"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "age": {
             "anyOf": [
               {
@@ -3435,6 +3952,16 @@
       },
       "UserProfileUpdate": {
         "properties": {
+          "care_preferences": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Care"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "age": {
             "anyOf": [
               {

@@ -6,8 +6,8 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ /app/
 COPY data/ /data/
-ARG INCLUDE_MODELS=false
-RUN if [ "$INCLUDE_MODELS" = "true" ]; then python scripts/models.py /models; fi
+ARG INCLUDE_MODELS=true
+RUN if [ "$INCLUDE_MODELS" = "true" ]; then python scripts/models.py /models && python scripts/embeddings.py /models; fi
 RUN useradd -m skinfit
 USER skinfit
 EXPOSE 8000

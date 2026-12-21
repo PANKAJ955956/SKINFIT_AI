@@ -17,6 +17,7 @@ import type {
   Exercise,
 } from "@/types";
 export default function Assistant() {
+  const [locale, choose] = useState("auto");
   const [messages, set] = useState<ChatMessage[]>([]),
     [id, save] = useState<string>(),
     [text, type] = useState(""),
@@ -67,6 +68,7 @@ export default function Assistant() {
                 message: text,
                 conversation_id: id,
                 external_text: external,
+                language: locale,
               }),
             });
             if (r.conversation_id !== "guest-session") save(r.conversation_id);
@@ -76,6 +78,15 @@ export default function Assistant() {
           });
         }}
       >
+        <label>
+          Response language
+          <select value={locale} onChange={(e) => choose(e.target.value)}>
+            <option value="auto">Match my question</option>
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="hinglish">Hinglish</option>
+          </select>
+        </label>
         <label>
           Your question
           <textarea

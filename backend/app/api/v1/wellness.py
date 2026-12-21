@@ -13,6 +13,8 @@ router = APIRouter(prefix="/wellness", tags=["Wellness & Nutrition"])
 
 
 from pydantic import BaseModel
+from app.models import WeeklyMenu
+from app.database.session import get_db
 
 
 class Screen(BaseModel):
@@ -25,7 +27,7 @@ class Menu(BaseModel):
 
 @router.post("/plan", response_model=Menu)
 async def generate_wellness_plan(
-    payload: Screen, current_user: User = Depends(get_current_user)
+    payload: Screen, db=Depends(get_db), current_user: User = Depends(get_current_user)
 ):
     p = current_user.profile
     if (
@@ -53,12 +55,16 @@ async def generate_wellness_plan(
         proteins.extend(["paneer", "yogurt"])
     if not prefs.intersection({"vegan", "vegetarian"}):
         proteins.extend(["eggs", "chicken"])
-    return Menu(
+    menu = Menu(
         days=[
             f"Fruit and poha · {grains[i % len(grains)]} with {proteins[i % len(proteins)]} and vegetables · vegetable khichdi with {proteins[(i + 1) % len(proteins)]}"
             for i in range(7)
         ]
     )
+
+    db.add(WeeklyMenu(user_id=current_user.id, days=menu.days))
+    await db.commit()
+    return menu
 
 
 @router.get("/exercises", response_model=List[ExerciseResponse])

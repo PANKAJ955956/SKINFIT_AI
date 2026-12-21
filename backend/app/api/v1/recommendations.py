@@ -28,7 +28,12 @@ async def get_or_generate_recommendations(
         else "combination"
     )
     concerns = profile.skin_concerns if profile and profile.skin_concerns else []
-    allergies = profile.known_allergies if profile else []
+    allergies = (
+        profile.known_allergies
+        + (profile.care_preferences or {}).get("sensitivities", [])
+        if profile
+        else []
+    )
     budget = profile.budget_tier if profile else "moderate"
     dietary_prefs = profile.dietary_preferences if profile else []
 
@@ -40,8 +45,36 @@ async def get_or_generate_recommendations(
         dietary_prefs=dietary_prefs,
     )
 
+    skipped = set(
+        await db.scalars(
+            select(Recommendation.product_id)
+            .join(RecommendationFeedback)
+            .where(
+                Recommendation.user_id == current_user.id,
+                RecommendationFeedback.is_helpful.is_(False),
+            )
+        )
+    )
+    preferred = (
+        (profile.care_preferences or {}).get("preferred_ingredients", [])
+        if profile
+        else []
+    )
+    for rec in recs:
+        if any(
+            term.lower() in " ".join(rec["product"]["ingredients"]).lower()
+            for term in preferred
+            if term.strip()
+        ):
+            rec["rationale"] += " Includes a preferred ingredient."
+    recs.sort(
+        key=lambda r: ("preferred ingredient" in r["rationale"], r["match_score"]),
+        reverse=True,
+    )
     persisted_recs = []
     for r in recs:
+        if r["product_id"] in skipped:
+            continue
         if not await db.get(Product, r["product_id"]):
             db.add(Product(**r["product"]))
         db_rec = Recommendation(

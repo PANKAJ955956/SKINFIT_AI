@@ -22,6 +22,7 @@ export default function Scan({ body = false }: { body?: boolean }) {
   const { run, busy, notice } = useTask(),
     [file, pick] = useState<Blob>(),
     [src, url] = useState(""),
+    [side, profile] = useState(false),
     [camera, cam] = useState(false),
     [q, quality] = useState<QualityCheckResult>(),
     [skin, set] = useState<SkinAssessment>(),
@@ -45,10 +46,27 @@ export default function Scan({ body = false }: { body?: boolean }) {
     <Desk title={body ? "Posture check" : "Skin scan"}>
       <p>
         {body
-          ? "Stand facing a level camera, both ankles visible. Add height and weight to Profile for pose history."
+          ? side
+            ? "Keep the camera level. Stand sideways with your full body in view."
+            : "Stand facing a level camera, both ankles visible. Add height and weight to Profile for pose history."
           : "Face the camera in daylight without filters. Remove glasses and keep still."}{" "}
         Review <Link href="/privacy">image permissions</Link> before sending.
       </p>
+      {body && (
+        <label>
+          <input
+            type="checkbox"
+            checked={side}
+            onChange={(e) => {
+              profile(e.target.checked);
+              show(undefined);
+              pick(undefined);
+            }}
+          />
+          Side view · turn fully sideways with ear, shoulder, hip and ankle
+          visible
+        </label>
+      )}
       {notice}
       <div className="split">
         <div className="panel">
@@ -62,6 +80,7 @@ export default function Scan({ body = false }: { body?: boolean }) {
             />
           ) : (
             <ImageUploader
+              key={String(side)}
               onClear={() => {
                 pick(undefined);
                 set(undefined);
@@ -79,7 +98,7 @@ export default function Scan({ body = false }: { body?: boolean }) {
                 onClick={() =>
                   run(async () => {
                     if (body) {
-                      show(await api.analyzePose(file));
+                      show(await api.analyzePose(file, side));
                       return;
                     }
                     const result = await api.checkSkinQuality(file);
@@ -109,6 +128,19 @@ export default function Scan({ body = false }: { body?: boolean }) {
                 alt="Landmarks, region outlines and contrast boxes"
               />
               <p>{skin.summary}</p>
+              <p>
+                Fine texture contrast · {skin.texture_score} intensity units.
+                Focus affects this value.
+              </p>
+              <details>
+                <summary>Regional observations</summary>
+                {skin.findings?.map((r, i) => (
+                  <p key={i}>
+                    {r.anatomical_region} · {r.feature_type} ·{" "}
+                    {r.bounding_box.width} × {r.bounding_box.height} px
+                  </p>
+                ))}
+              </details>
               {skin.limitations.join(" ")}
             </>
           )}
@@ -121,27 +153,67 @@ export default function Scan({ body = false }: { body?: boolean }) {
                   preserveAspectRatio="none"
                   className="absolute inset-0 w-full h-full"
                 >
-                  {[
-                    [11, 12],
-                    [23, 24],
-                    [11, 23],
-                    [12, 24],
-                  ].map(([a, b]) => (
-                    <line
-                      key={a + "-" + b}
-                      stroke="#ff2082"
-                      strokeWidth=".8"
-                      x1={100 * pose.keypoints[a].x}
-                      y1={100 * pose.keypoints[a].y}
-                      x2={100 * pose.keypoints[b].x}
-                      y2={100 * pose.keypoints[b].y}
-                    />
-                  ))}
+                  {side
+                    ? (() => {
+                        const p = pose.keypoints,
+                          i =
+                            Math.min(
+                              p[7].visibility,
+                              p[11].visibility,
+                              p[23].visibility,
+                              p[27].visibility,
+                            ) >=
+                            Math.min(
+                              p[8].visibility,
+                              p[12].visibility,
+                              p[24].visibility,
+                              p[28].visibility,
+                            )
+                              ? 0
+                              : 1;
+                        return (
+                          <polyline
+                            points={[7, 11, 23, 27]
+                              .map(
+                                (j) =>
+                                  p[j + i].x * 100 + "," + p[j + i].y * 100,
+                              )
+                              .join(" ")}
+                            fill="none"
+                            stroke="#ff2082"
+                            strokeWidth=".7"
+                          />
+                        );
+                      })()
+                    : [
+                        [11, 12],
+                        [23, 24],
+                        [11, 23],
+                        [12, 24],
+                      ].map(([a, b]) => (
+                        <line
+                          key={a + "-" + b}
+                          stroke="#ff2082"
+                          strokeWidth=".8"
+                          x1={100 * pose.keypoints[a].x}
+                          y1={100 * pose.keypoints[a].y}
+                          x2={100 * pose.keypoints[b].x}
+                          y2={100 * pose.keypoints[b].y}
+                        />
+                      ))}
                 </svg>
               </div>
               <p>
-                Shoulder tilt {pose.shoulder_tilt_deg}° · Torso{" "}
-                {pose.torso_inclination_deg}°
+                {side ? (
+                  <>
+                    Ear to shoulder · {pose.neck_inclination_deg}° from vertical
+                  </>
+                ) : (
+                  <>
+                    Shoulder tilt {pose.shoulder_tilt_deg}° · Torso{" "}
+                    {pose.torso_inclination_deg}°
+                  </>
+                )}
               </p>
               {pose.limitations.join(" ")}
             </>

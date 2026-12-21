@@ -11,7 +11,9 @@
     "publication_date": null,
     "evidence": "consumer education",
     "body": "AM · Gentle cleanser, moisturizer, then sunscreen. PM · Cleanse and moisturize. Too many products can irritate skin.",
-    "hi": "सुबह हल्का क्लेंज़र, मॉइस्चराइज़र और सनस्क्रीन लगाएँ। रात में चेहरा धोकर मॉइस्चराइज़र लगाएँ।"
+    "hi": "सुबह हल्का क्लेंज़र, मॉइस्चराइज़र और सनस्क्रीन लगाएँ। रात में चेहरा धोकर मॉइस्चराइज़र लगाएँ।",
+    "category": "skincare science",
+    "hinglish": "Subah gentle cleanser, moisturizer aur sunscreen lagayein. Raat ko cleanse karke moisturize karein."
   },
   {
     "id": "barrier",
@@ -25,7 +27,9 @@
     "publication_date": null,
     "evidence": "consumer education",
     "body": "Ceramides are lipids used in moisturizers to help retain moisture. For dry skin, consider a cream.",
-    "hi": "सेरामाइड त्वचा में नमी बनाए रखने में मदद करते हैं। रूखी त्वचा के लिए क्रीम पर विचार करें।"
+    "hi": "सेरामाइड त्वचा में नमी बनाए रखने में मदद करते हैं। रूखी त्वचा के लिए क्रीम पर विचार करें।",
+    "category": "skin barrier",
+    "hinglish": "Ceramides moisture retain karne mein help karte hain. Dry skin ke liye cream consider karein."
   },
   {
     "id": "hydration",
@@ -39,7 +43,9 @@
     "publication_date": null,
     "evidence": "consumer education",
     "body": "Hyaluronic acid helps hold water in moisturizing formulas.",
-    "hi": "हायलूरोनिक एसिड नमी बनाए रखने में मदद करता है।"
+    "hi": "हायलूरोनिक एसिड नमी बनाए रखने में मदद करता है।",
+    "category": "ingredient science",
+    "hinglish": "Hyaluronic acid moisturizer mein paani hold karne mein madad karta hai."
   },
   {
     "id": "sunscreen",
@@ -53,7 +59,9 @@
     "publication_date": null,
     "evidence": "consumer education",
     "body": "Look for broad-spectrum, water-resistant sunscreen with SPF 30 or higher.",
-    "hi": "ब्रॉड स्पेक्ट्रम और वॉटर रेज़िस्टेंट SPF 30 या अधिक वाला सनस्क्रीन चुनें।"
+    "hi": "ब्रॉड स्पेक्ट्रम और वॉटर रेज़िस्टेंट SPF 30 या अधिक वाला सनस्क्रीन चुनें।",
+    "category": "sun protection",
+    "hinglish": "Broad-spectrum, water-resistant SPF 30 ya usse zyada ka sunscreen chunein."
   },
   {
     "id": "acne",
@@ -67,7 +75,9 @@
     "publication_date": null,
     "evidence": "consumer education",
     "body": "For acne-prone skin, wash gently with fingertips. Scrubbing can cause irritation.",
-    "hi": "हल्के हाथों से चेहरा धोएँ। रगड़ने से जलन हो सकती है।"
+    "hi": "हल्के हाथों से चेहरा धोएँ। रगड़ने से जलन हो सकती है।",
+    "category": "acne and pigmentation",
+    "hinglish": "Acne-prone skin ko fingertips se gently wash karein. Scrub se irritation ho sakti hai."
   },
   {
     "id": "cleansing",
@@ -81,6 +91,120 @@
     "publication_date": null,
     "evidence": "consumer education",
     "body": "Use fingertips and lukewarm water to cleanse gently.",
-    "hi": "गुनगुने पानी और उँगलियों से धीरे से चेहरा साफ करें।"
+    "hi": "गुनगुने पानी और उँगलियों से धीरे से चेहरा साफ करें।",
+    "category": "skincare science",
+    "hinglish": "Lukewarm paani aur fingertips se gently cleanse karein."
+  },
+  {
+    "id": "exfoliation",
+    "category": "ingredient science",
+    "title": "Exfoliation",
+    "publisher": "American Academy of Dermatology",
+    "source": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/safely-exfoliate-at-home",
+    "section": "exfoliation",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "retinol exfoliation exfoliate benzoyl peroxide peeling",
+    "body": "Exfoliation may irritate skin when combined with retinol or benzoyl peroxide. Check your existing products first.",
+    "hi": "रेटिनॉल या बेंज़ॉयल परॉक्साइड के साथ एक्सफोलिएशन से जलन हो सकती है।",
+    "hinglish": "Retinol ya benzoyl peroxide ke saath exfoliation irritation badha sakta hai."
+  },
+  {
+    "id": "spots",
+    "category": "acne and pigmentation",
+    "title": "Spots",
+    "publisher": "American Academy of Dermatology",
+    "source": "https://www.aad.org/public/everyday-care/skin-care-secrets/routine/fade-dark-spots",
+    "section": "spots",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "pigmentation hyperpigmentation spots daag धब्बे",
+    "body": "For dark spots, tinted sunscreen containing iron oxide can help protect against visible light.",
+    "hi": "धब्बों के लिए आयरन ऑक्साइड वाला टिंटेड सनस्क्रीन दृश्य प्रकाश से बचाव में मदद कर सकता है।",
+    "hinglish": "Dark spots ke liye iron oxide wala tinted sunscreen visible light se protection de sakta hai."
+  },
+  {
+    "id": "nutrition",
+    "category": "nutrition",
+    "title": "Nutrition",
+    "publisher": "WHO",
+    "source": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+    "section": "nutrition",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "nutrition vegetables diet fruit dal legumes भोजन पोषण",
+    "body": "Include different vegetables, fruit, whole grains and legumes such as dal across meals.",
+    "hi": "दिन के खाने में अलग-अलग सब्ज़ियाँ, फल, साबुत अनाज और दालें शामिल करें।",
+    "hinglish": "Meals mein sabzi, fruit, whole grains aur dal ki variety rakhein."
+  },
+  {
+    "id": "hydration-drinks",
+    "category": "nutrition",
+    "title": "Hydration-Drinks",
+    "publisher": "NHS",
+    "source": "https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/",
+    "section": "hydration-drinks",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "water drinks fluid paani pani पानी",
+    "body": "Drink regularly. Water is a simple option and other drinks also contribute to fluid intake.",
+    "hi": "नियमित रूप से पानी पिएँ। दूसरे पेय भी शरीर को तरल देते हैं।",
+    "hinglish": "Din bhar regularly paani piyein. Doosre drinks bhi fluids dete hain."
+  },
+  {
+    "id": "desk",
+    "category": "posture and ergonomics",
+    "title": "Desk",
+    "publisher": "Mayo Clinic",
+    "source": "https://www.mayoclinic.org/healthy-lifestyle/adult-health/in-depth/office-ergonomics/art-20046169",
+    "section": "desk",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "desk chair sitting ergonomics monitor कुर्सी",
+    "body": "Keep your feet supported and position the monitor directly in front of you.",
+    "hi": "बैठते समय पैरों को सहारा दें और स्क्रीन सीधे सामने रखें।",
+    "hinglish": "Pairon ko support dein aur monitor seedha saamne rakhein."
+  },
+  {
+    "id": "movement",
+    "category": "exercise and mobility",
+    "title": "Movement",
+    "publisher": "WHO",
+    "source": "https://iris.who.int/bitstream/handle/10665/336656/9789240015128-eng.pdf#page=42",
+    "section": "movement",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "walking cycling movement mobility चलना",
+    "body": "Walking and cycling for transport count as physical activity.",
+    "hi": "पैदल या साइकिल से आने-जाने को भी शारीरिक गतिविधि में गिना जाता है।",
+    "hinglish": "Walking aur cycling bhi physical activity mein count hoti hain."
+  },
+  {
+    "id": "emergency",
+    "category": "safety",
+    "title": "Emergency",
+    "publisher": "NHS",
+    "source": "https://www.nhs.uk/conditions/anaphylaxis/",
+    "section": "emergency",
+    "version": 1,
+    "publication_date": null,
+    "review_date": "2026-12-21",
+    "evidence": "consumer education",
+    "keywords": "anaphylaxis throat swelling emergency",
+    "body": "Sudden throat swelling or trouble breathing can be an emergency. Call local emergency services immediately.",
+    "hi": "गले में अचानक सूजन या साँस में परेशानी होने पर तुरंत आपातकालीन सहायता लें।",
+    "hinglish": "Gale mein achanak swelling ya saans lene mein dikkat ho to abhi emergency help lein."
   }
 ]

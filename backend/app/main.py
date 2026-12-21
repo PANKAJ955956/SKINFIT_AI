@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.database.session import Base, async_engine
 from app.api.v1 import (
+    activity,
     auth,
     users,
     skin,
@@ -61,6 +62,7 @@ app.add_middleware(
 
 # Include Routers under API_V1_STR
 api_v1 = settings.API_V1_STR
+app.include_router(activity.router, prefix=api_v1)
 app.include_router(auth.router, prefix=api_v1)
 app.include_router(users.router, prefix=api_v1)
 app.include_router(skin.router, prefix=api_v1)
@@ -81,6 +83,7 @@ async def health_check():
         "version": settings.VERSION,
         "llm_provider": settings.LLM_PROVIDER,
         "embedding_provider": settings.EMBEDDING_PROVIDER,
+        "indexed_passages": len(getattr(retriever, "docs", [])),
         "vector_store": "postgres" if retriever.pg else "lexical",
     }
 

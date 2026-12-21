@@ -9,6 +9,8 @@ Registration uses bcrypt and a JWT valid for 60 minutes by default. Tokens are s
 - profile:v2 allows Copilot context. Signed-in questions and replies are retained until account deletion. External excerpt selection requires a separate per-message choice. Disable external tracing and request-body logging. Safety matching is limited and may miss phrasing in any supported language.
 - The owner may request a 60-second signed link. Treat the link as a credential. Disabling retention affects future uploads. Delete photos removes tracked objects and marks metadata deleted. Delete account also removes owned database records. Storage failures may require retry. Verify backups, orphan cleanup, incomplete transactions and concurrent deletion before launch.
 
+Private reviews, saved routine versions and menu history belong to the account. Account deletion removes these and the consent and agent event rows. Label OCR uses self-hosted browser assets. Only edited text is submitted to the ingredient service.
+
 ## Migration and operations
 
 Take the old public storage route offline before upgrade. Inventory legacy originals, untracked annotated images and backups. Migrate paths or configure IMAGE_STORAGE_PATH to the old private directory for erasure. The service refuses to delete legacy paths outside that root. Missing mappings require operator review. Do not expose the old folder through a reverse proxy.

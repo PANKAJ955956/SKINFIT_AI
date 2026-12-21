@@ -1,4 +1,11 @@
 export interface UserProfile {
+  care_preferences?: {
+    climate: string;
+    routine: string;
+    preferences: string;
+    preferred_ingredients: string[];
+    sensitivities: string[];
+  };
   id: string;
   user_id: string;
   age?: number;

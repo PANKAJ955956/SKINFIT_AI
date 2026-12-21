@@ -64,3 +64,5 @@ frontend/test-results/
 frontend/playwright-report/
 *.task
 .ruff_cache/
+models/tokenizer.json
+frontend/public/ocr/

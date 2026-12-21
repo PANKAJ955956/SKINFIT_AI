@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { RoutineBuilder } from "@/components/Routine";
 import Link from "next/link";
 import { Desk, useTask, list } from "@/components/Desk";
 import { api } from "@/services/api";
@@ -45,6 +46,7 @@ export default function Routine() {
         Match demo products
       </button>
       {notice}
+      <RoutineBuilder />
       <p>{msg}</p>
       {rows?.length === 0 && "No matches within these filters."}
       {rows?.map((r) => (

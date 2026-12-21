@@ -3,7 +3,16 @@ from typing import Optional, List
 from pydantic import BaseModel, EmailStr, Field
 
 
+class Care(BaseModel):
+    climate: str = Field("", max_length=80)
+    routine: str = Field("", max_length=500)
+    preferences: str = Field("", max_length=240)
+    preferred_ingredients: list[str] = Field(default_factory=list, max_length=30)
+    sensitivities: list[str] = Field(default_factory=list, max_length=30)
+
+
 class UserProfileBase(BaseModel):
+    care_preferences: Optional[Care] = None
     age: Optional[int] = Field(None, ge=13, le=120)
     gender: Optional[str] = None
     height_cm: Optional[float] = Field(None, ge=50, le=260)

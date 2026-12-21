@@ -1,17 +1,19 @@
-# Local acceptance record
+# SkinFit 2.0 verification
 
-| Check | Outcome |
+This revision extends a1d9950. Local checks used Python 3.12, Windows, production Next.js and Chrome.
+
+| Check | Observed result |
 | --- | --- |
-| Python 3.12 pytest | 33 passed with both task bundles present. Includes consent, ownership, login, RAG, graph routing, safety, empty histories, deletion, recommendations, menus and a real CPU skin report. |
-| Next.js production build | Succeeded with 20 static outputs. |
-| TypeScript and ESLint | Both exited zero. The Next lint wrapper reports deprecation. |
-| Playwright in installed Chrome | Two passed. Mobile width and ingredient matching, then registration, automatic login, consent, malformed and valid photo, annotated report, history, demo recommendation, journal, cited answer and account deletion. |
-| Alembic | Fresh SQLite upgrade and repeat invocation completed. |
-| CPU models | Both hashes verified. The Matplotlib bundled portrait passed the face scan. A separate NASA sample produced 478 face and 33 pose landmarks. The blurry enlarged crop was rejected. |
-| Private storage | Legacy local deletion and a simulated R2 signing and deletion contract passed. No live R2 credentials exercised. |
+| Backend | 42 tests passed, including the real CPU face pipeline, semantic retrieval, menu eligibility, preference isolation, deletion and agent routing. |
+| Browser | 3 passed. Coverage includes local OCR, mobile width, sign-up and login, consent, invalid and successful scans, dashboard history, routine saving, wishlist persistence, journal, cited chat and deletion. |
+| Frontend | TypeScript, ESLint and production build exited zero. 20 static outputs. |
+| Schema | SQLite upgrade from v2 to v21 passed. The PostgreSQL migration ran on a local PGlite socket with pgvector. |
+| Hybrid search | Indexed 13 records twice, verified 384-dimensional MiniLM output, vector similarity, full-text rank and the leading sunscreen result. |
+| Infrastructure | Docker Compose config validated. Render and Vercel configuration passed the providers’ published JSON schemas. |
+| External contracts | S3 upload, retrieval and erasure used Moto. R2 signing used a test double. Both LLM selectors handled simulated quota exhaustion and valid structured responses. |
 
-## Outstanding release checks
+## Boundaries
 
-The application has no verified public deployment. Docker, GitHub Actions, PostgreSQL, pgvector semantic retrieval, external model calls, hosted limits and a pre-existing production migration need independent execution. Test actual camera permissions, multiple mobile devices and full-body angle accuracy. No population-level or clinical model validation was performed. The skin report uses heuristics. A successful sample only proves pipeline execution.
+No public service or private cloud credentials were used. The local machine had no Docker engine. Verify the separate GitHub Actions run for actual Linux Compose startup. Live Neon, Cloudflare R2, Render, Vercel, model quotas and retailer feeds require account provisioning. Schema checks alone cannot validate capacity or availability.
 
-Remaining product work includes richer conversational onboarding, dedicated autonomous tools beyond current routing, broader cited knowledge and languages, OCR and ingredient compatibility, full retail inventory and reviews, individualized weekly macro plans, advanced posture geometry, expanded consent and retention operations, persistent audit traces, pagination and accessibility evaluation. Treat this as a working development branch.
+Landmark inference and contrast measurements have no clinical validation. Side-view geometry was tested using synthetic coordinates. Camera permission behavior and performance across physical devices, skin tones and lighting remain unverified. Only approved educational topics have translations. OCR is English only. Product data is illustrative and reviews are private. Food-label arithmetic uses declared amounts. The menus are examples, without individual macro or deficit targets. No billing, purchasing, autonomous medical decisions, diagnosis, automatic deletion schedule or exhaustive accessibility audit is provided.

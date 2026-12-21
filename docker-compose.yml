@@ -15,8 +15,12 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        INCLUDE_MODELS: "false"
     ports: ["127.0.0.1:8000:8000"]
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       DATABASE_URL: postgresql+psycopg://skinfit:local_only@db:5432/skinfit
       MODEL_DIR: /models

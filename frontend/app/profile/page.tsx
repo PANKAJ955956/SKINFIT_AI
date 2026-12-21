@@ -44,6 +44,13 @@ export default function Profile() {
                   known_allergies: list(get("known_allergies")),
                   skin_concerns: list(get("skin_concerns")),
                   dietary_preferences: list(get("dietary_preferences")),
+                  care_preferences: {
+                    climate: get("climate"),
+                    routine: get("routine"),
+                    preferences: get("preferences"),
+                    preferred_ingredients: list(get("preferred_ingredients")),
+                    sensitivities: list(get("sensitivities")),
+                  },
                   budget_tier: get("budget"),
                 }),
               );
@@ -83,6 +90,31 @@ export default function Profile() {
               <option value="premium">Any</option>
             </select>
           </label>
+          {(
+            [
+              "preferred_ingredients",
+              "sensitivities",
+              "climate",
+              "routine",
+              "preferences",
+            ] as const
+          ).map((key, i) => (
+            <label key={key}>
+              {
+                [
+                  "Which ingredients do you prefer?",
+                  "Any sensitivities to avoid?",
+                  "What is the climate like where you live?",
+                  "What do you use now?",
+                  "Any other product preferences?",
+                ][i]
+              }
+              <input
+                name={key}
+                defaultValue={String(p.care_preferences?.[key] ?? "")}
+              />
+            </label>
+          ))}
           <div className="cards">
             {(["age", "height_cm", "weight_kg"] as const).map((k) => (
               <label key={k}>

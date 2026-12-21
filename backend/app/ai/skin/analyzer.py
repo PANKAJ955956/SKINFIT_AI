@@ -64,6 +64,9 @@ class SkinAnalyzer:
         annotated = image.copy()
         findings = []
         summaries = []
+        texture = []
+        gray = lab[:, :, 0]
+        residual = cv2.absdiff(gray, cv2.GaussianBlur(gray, (7, 7), 1.4))
         for name, indices in REGIONS.items():
             hull = cv2.convexHull(pts[indices])
             mask = np.zeros((h, w), np.uint8)
@@ -72,6 +75,7 @@ class SkinAnalyzer:
             if len(values) < 100:
                 raise ValueError("Insufficient skin detail.")
             light, red, _ = np.median(values, axis=0)
+            texture.append(float(residual[mask > 0].mean()))
             summaries.append(f"{name.replace('_', ' ')} L {light:.0f}, a {red:.0f}")
             cv2.polylines(annotated, [hull], True, (150, 230, 150), 2)
             for label, test in [
@@ -110,7 +114,7 @@ class SkinAnalyzer:
             acne_count=None,
             pigmentation_count=None,
             wrinkle_score=None,
-            texture_score=None,
+            texture_score=round(float(np.mean(texture)), 2),
             findings=findings,
             summary=f"{len(findings)} local contrast regions. Median OpenCV Lab channels (0–255) · "
             + " · ".join(summaries),

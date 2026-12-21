@@ -163,13 +163,19 @@ class ApiClient {
     });
   }
 
-  async analyzePose(imageFile: File | Blob): Promise<PoseAnalysis> {
+  async analyzePose(
+    imageFile: File | Blob,
+    side = false,
+  ): Promise<PoseAnalysis> {
     const formData = new FormData();
     formData.append("file", imageFile, "body_pose.jpg");
-    return this.request<PoseAnalysis>("/body/pose", {
-      method: "POST",
-      body: formData,
-    });
+    return this.request<PoseAnalysis>(
+      side ? "/body/pose?view=side" : "/body/pose",
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
   }
 
   async createBodyAssessment(data: {

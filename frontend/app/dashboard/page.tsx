@@ -19,6 +19,8 @@ import type {
 import { links } from "@/components/Navbar";
 export default function Dashboard() {
   const { run, notice } = useTask(),
+    [left, first] = useState(0),
+    [right, second] = useState(1),
     [user, set] = useState<User>(),
     [logs, log] = useState<ProgressSummary>(),
     [skin, scan] = useState<SkinAssessment[]>([]),
@@ -35,7 +37,11 @@ export default function Dashboard() {
       log(l);
       scan(s.filter((x) => x.confidence_score == null));
       pose(
-        b.filter((x) => x.shoulder_tilt_deg != null && x.posture_score == null),
+        b.filter(
+          (x) =>
+            (x.shoulder_tilt_deg != null || x.neck_inclination_deg != null) &&
+            x.posture_score == null,
+        ),
       );
     });
   }, [run]);
@@ -61,33 +67,67 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
-      <div className="split">
-        {skin.slice(0, 2).map((x) => (
-          <article key={x.id} className="panel">
-            <h2>{new Date(x.created_at).toLocaleDateString()}</h2>
-            {x.summary}
-            <p>{x.limitations.join(" ")}</p>
-            {x.image_id && (
-              <button
-                onClick={() =>
-                  run(async () => {
-                    const { url } = await api.request<{ url: string }>(
-                      "/account/images/" + x.image_id,
-                    );
-                    window.location.assign(url);
-                  })
+      {skin.length > 1 && (
+        <div className="split">
+          {[left, right].map((index, slot) => (
+            <label key={slot}>
+              Compare report {slot + 1}
+              <select
+                value={index}
+                onChange={(e) =>
+                  (slot ? second : first)(Number(e.target.value))
                 }
               >
-                View saved original
-              </button>
-            )}
-          </article>
-        ))}
+                {skin.map((x, i) => (
+                  <option key={x.id} value={i}>
+                    {new Date(x.created_at).toLocaleString()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="split">
+        {(skin.length > 1 ? [skin[left], skin[right]] : skin).map(
+          (x, index) => (
+            <article key={index} className="panel">
+              <h2>{new Date(x.created_at).toLocaleDateString()}</h2>
+              {x.summary}
+              <p>
+                Sharpness {x.sharpness_score} · Texture contrast{" "}
+                {x.texture_score ?? "—"}
+              </p>
+              <p>{x.limitations.join(" ")}</p>
+              {x.image_id && (
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      const { url } = await api.request<{ url: string }>(
+                        "/account/images/" + x.image_id,
+                      );
+                      window.location.assign(url);
+                    })
+                  }
+                >
+                  View saved original
+                </button>
+              )}
+            </article>
+          ),
+        )}
       </div>
       {body.slice(0, 5).map((x) => (
         <p key={x.id}>
-          {x.created_at.slice(0, 10)} · Shoulders {x.shoulder_tilt_deg}° · Torso{" "}
-          {x.torso_inclination_deg}°
+          {x.created_at.slice(0, 10)} ·{" "}
+          {x.neck_inclination_deg != null ? (
+            <>Side angle {x.neck_inclination_deg}°</>
+          ) : (
+            <>
+              Shoulders {x.shoulder_tilt_deg}° · Torso {x.torso_inclination_deg}
+              °
+            </>
+          )}
         </p>
       ))}
       {user && !skin.length && (

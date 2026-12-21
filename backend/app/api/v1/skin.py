@@ -1,3 +1,4 @@
+from fastapi import Query
 from starlette.concurrency import run_in_threadpool
 from app.media import upload, save, erase, granted
 from typing import List
@@ -107,13 +108,17 @@ async def analyze_facial_skin(
 
 @router.get("/assessments", response_model=List[SkinAssessmentResponse])
 async def get_skin_assessments_history(
-    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     query = (
         select(SkinAssessment)
         .where(SkinAssessment.user_id == current_user.id)
         .order_by(desc(SkinAssessment.created_at))
-        .limit(20)
+        .offset(offset)
+        .limit(limit)
     )
     res = await db.execute(query)
     records = res.scalars().all()

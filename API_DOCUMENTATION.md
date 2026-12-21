@@ -8,6 +8,12 @@ Registration requires explicit terms_consent and at least 10 characters within b
 
 | Method | Path | Operation |
 | --- | --- | --- |
+| GET | `/api/v1/me/products` | Notes |
+| PUT | `/api/v1/me/products/{product_id}` | Update |
+| GET | `/api/v1/me/events` | Events |
+| GET | `/api/v1/wellness/history` | Menus |
+| GET | `/api/v1/routine` | Current |
+| POST | `/api/v1/routine` | Save |
 | POST | `/api/v1/auth/register` | Register User |
 | POST | `/api/v1/auth/login` | Login User |
 | GET | `/api/v1/users/me` | Get Current User Profile |

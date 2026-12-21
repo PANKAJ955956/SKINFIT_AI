@@ -15,7 +15,8 @@ from app.schemas.assistant import (
     RAGIngestResponse,
 )
 from app.rag.retriever import retriever
-import asyncio
+import asyncio, time
+from app.models import Activity, WeeklyMenu
 from app.agents import copilot
 from app.api.v1.users import granted
 from app.models import SkinAssessment, BodyAssessment, ProgressRecord
@@ -35,6 +36,7 @@ async def chat_with_assistant(
     Retrieves grounded evidence from clinical knowledge documents,
     calls the configured LLM provider, and appends citations.
     """
+    started = time.monotonic()
     # Find or create conversation
     conv_id = payload.conversation_id
     previous = ""
@@ -83,6 +85,14 @@ async def chat_with_assistant(
         if "posture" in payload.message.lower():
             if (
                 poses
+                and poses[0].neck_inclination_deg is not None
+                and poses[0].posture_score is None
+            ):
+                ctx["skin"] = (
+                    f"Side view · ear-to-shoulder angle {poses[0].neck_inclination_deg}° from vertical."
+                )
+            elif (
+                poses
                 and poses[0].shoulder_tilt_deg is not None
                 and poses[0].posture_score is None
             ):
@@ -90,18 +100,20 @@ async def chat_with_assistant(
                     f"Shoulder tilt {poses[0].shoulder_tilt_deg}° in the image plane."
                 )
         elif scans and scans[0].confidence_score is None:
-            ctx["skin"] = scans[0].summary
+            ctx["skin"] = scans[0].summary + " · " + " ".join(scans[0].limitations)
         if logs:
             ctx["progress"] = " · ".join(
                 f"{r.record_date} — water {r.water_intake_liters} L, workout {r.workout_completed}"
                 for r in logs
             )
         if p:
-            ctx["allergies"] = p.known_allergies
+            ctx["allergies"] = p.known_allergies + (p.care_preferences or {}).get(
+                "sensitivities", []
+            )
             picks = recommendation_engine.recommend_skincare(
                 p.self_reported_skin_type or "unknown",
                 p.skin_concerns,
-                p.known_allergies,
+                p.known_allergies + (p.care_preferences or {}).get("sensitivities", []),
                 p.budget_tier,
                 p.dietary_preferences,
             )
@@ -111,14 +123,20 @@ async def chat_with_assistant(
                 if picks
                 else "No matching products."
             )
+            menus = await recent(WeeklyMenu)
             ctx["wellness"] = (
-                "Use Wellness to build a weekly menu after reviewing the safety questions."
+                " · ".join(menus[0].days)
+                if menus
+                else (
+                    "Use Wellness to build a weekly menu after reviewing the safety questions."
+                )
             )
     try:
         result = await asyncio.wait_for(
             copilot.ainvoke(
                 dict(
                     query=payload.message,
+                    language=payload.language,
                     last=previous or "",
                     context=ctx,
                     external=payload.external_text,
@@ -144,6 +162,13 @@ async def chat_with_assistant(
             role="assistant",
             content=assistant_content,
             citations=citations,
+        )
+        db.add(
+            Activity(
+                user_id=current_user.id,
+                action="agent:" + result["route"],
+                duration_ms=int((time.monotonic() - started) * 1000),
+            )
         )
         db.add(user_msg)
         db.add(bot_msg)

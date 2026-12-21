@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional, List
+from typing import Literal, Optional, List
 from pydantic import BaseModel, Field
 
 
@@ -28,6 +28,7 @@ class ChatMessageSchema(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1500)
     conversation_id: Optional[str] = None
+    language: Literal["auto", "hi", "en", "hinglish"] = "auto"
     external_text: bool = False
     include_rag: bool = True
 

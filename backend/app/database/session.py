@@ -6,7 +6,11 @@ from app.core.config import settings
 Base = declarative_base()
 
 # Configure engine arguments
-connect_args = {}
+connect_args = (
+    {"prepare_threshold": None}
+    if settings.DATABASE_URL.startswith("postgresql+psycopg")
+    else {}
+)
 if "sqlite" in settings.DATABASE_URL:
     connect_args["check_same_thread"] = False
 

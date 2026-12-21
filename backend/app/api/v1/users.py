@@ -70,6 +70,15 @@ async def manage_consent(
         **payload.model_dump(),
         revoked_at=None if payload.is_granted else datetime.now(timezone.utc),
     )
+    from app.models import Activity
+
+    db.add(
+        Activity(
+            user_id=current_user.id,
+            action=payload.consent_type
+            + (":granted" if payload.is_granted else ":revoked"),
+        )
+    )
     db.add(row)
     await db.commit()
     return row
