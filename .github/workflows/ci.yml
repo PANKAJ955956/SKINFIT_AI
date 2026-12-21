@@ -6,14 +6,14 @@ jobs:
   acceptance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: sudo apt-get update -qq && sudo apt-get install -y libegl1 libgles2 libportaudio2
+      - run: sudo apt-get update -qq && sudo apt-get install -y libegl1 libgles2
       - run: pip install -r backend/requirements-test.txt
       - run: python scripts/models.py && python scripts/embeddings.py && python -m scripts.check_models && python -m alembic upgrade head && python -m pytest -q
         working-directory: backend
@@ -24,7 +24,7 @@ jobs:
   containers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 backend/scripts/models.py models && python3 backend/scripts/embeddings.py models
       - run: docker compose config --quiet && docker compose up --build --wait --wait-timeout 300
       - run: docker compose exec -T -e EMBEDDING_PROVIDER=minilm backend python -m scripts.integration

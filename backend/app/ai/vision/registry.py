@@ -1,9 +1,35 @@
+import sys
+from threading import Lock
 from functools import lru_cache
 from pathlib import Path
 import hashlib
 import cv2
 import numpy as np
 from app.core.config import settings
+
+
+_import_lock = Lock()
+
+
+def vision_runtime():
+    """Import only the vision runtime on hosts without an audio session.
+
+    MediaPipe eagerly imports audio_record, which treats an absent sounddevice
+    module as optional but fails on a disconnected PulseAudio server.
+    """
+    with _import_lock:
+        if "mediapipe" in sys.modules or "sounddevice" in sys.modules:
+            import mediapipe
+
+            return mediapipe
+        sys.modules["sounddevice"] = None
+        try:
+            import mediapipe
+
+            return mediapipe
+        finally:
+            if sys.modules.get("sounddevice") is None:
+                sys.modules.pop("sounddevice", None)
 
 
 @lru_cache(maxsize=4)
@@ -21,7 +47,7 @@ def load(kind):
         return ort.InferenceSession(
             str(path), providers=["CPUExecutionProvider"]
         ), digest
-    import mediapipe as mp
+    mp = vision_runtime()
 
     vision = mp.tasks.vision
     base = mp.tasks.BaseOptions(
@@ -40,7 +66,7 @@ def load(kind):
 
 def landmarks(kind, image):
     model, _ = load(kind)
-    import mediapipe as mp
+    mp = vision_runtime()
 
     result = model.detect(
         mp.Image(
